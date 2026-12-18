@@ -26,11 +26,11 @@ export function RealtimeBadge({ websiteId }: { websiteId: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm font-medium"
+      className="glass-flat inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-medium"
     >
       <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
-        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
+        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" />
       </span>
       <span>{count === undefined ? <span className="sr-only">{t('realtime.label')}</span> : null}{text}</span>
     </div>

@@ -2,69 +2,274 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Design tokens (design-system/private-analytics/MASTER.md, glassmorphism variant).
+ * Colours are HSL triplets consumed as hsl(var(--token)); components never hardcode hex values.
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 224 71% 4%;
+    color-scheme: light;
+    /* Slightly tinted and darker than the glass so the frosted panels read as raised. */
+    --background: 220 33% 94%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 224 71% 4%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 224 71% 4%;
-    --primary: 243 75% 52%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 224 40% 15%;
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 38%;
-    --accent: 226 70% 96%;
-    --accent-foreground: 243 75% 40%;
-    --destructive: 0 72% 45%;
+    --secondary: 214 40% 94%;
+    --secondary-foreground: 222 47% 15%;
+    --muted: 215 50% 94%;
+    --muted-foreground: 215 25% 32%;
+    --accent: 214 100% 95%;
+    --accent-foreground: 226 71% 38%;
+    --destructive: 0 72% 44%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 90%;
-    --input: 220 13% 78%;
-    --ring: 243 75% 52%;
-    --radius: 0.625rem;
-    --chart-1: 243 75% 52%;
-    --chart-2: 173 80% 28%;
-    --chart-grid: 220 13% 90%;
+    --success: 152 76% 30%;
+    --border: 214 32% 88%;
+    /* >= 3:1 against glass and input surfaces (non-text contrast). */
+    --input: 215 16% 50%;
+    --ring: 221 83% 53%;
+    --radius: 0.75rem;
+    --chart-1: 221 83% 53%;
+    --chart-2: 262 83% 58%;
+    --chart-grid: 214 32% 88%;
+
+    /*
+     * Glass surfaces: opaque enough that text keeps >= 4.5:1 over the strongest mesh point.
+     * Light, worst case (computed): foreground 15.5:1, muted 7.3:1, primary links 4.5:1, input border 3.7:1.
+     */
+    --glass-bg: 0 0% 100%;
+    --glass-alpha: 0.72;
+    --glass-alpha-strong: 0.9;
+    --glass-border: 220 30% 76% / 0.85;
+    --glass-highlight: 0 0% 100% / 0.95;
+    --glass-ring: 0 0% 100% / 0.5;
+    --glass-blur: 16px;
+    --glass-shadow: 0 1px 2px hsl(222 47% 11% / 0.04), 0 8px 24px -8px hsl(222 60% 30% / 0.12);
+    --glass-shadow-lg: 0 2px 4px hsl(222 47% 11% / 0.05), 0 20px 48px -12px hsl(222 60% 30% / 0.22);
+
+    /* Static gradient mesh behind the app (no animation). */
+    --mesh-1: 221 83% 60% / 0.32;
+    --mesh-2: 243 75% 65% / 0.28;
+    --mesh-3: 262 83% 65% / 0.24;
+
+    --scrim: 222 47% 6% / 0.5;
+    /* Opaque-ish surface for small floating layers inside glass (chart tooltip): no nested blur. */
+    --tooltip-bg: 0 0% 100% / 0.96;
   }
   .dark {
-    --background: 224 30% 7%;
-    --foreground: 210 20% 96%;
-    --card: 224 28% 10%;
-    --card-foreground: 210 20% 96%;
-    --popover: 224 28% 10%;
-    --popover-foreground: 210 20% 96%;
-    --primary: 238 90% 72%;
-    --primary-foreground: 224 40% 8%;
-    --secondary: 223 22% 16%;
-    --secondary-foreground: 210 20% 96%;
-    --muted: 223 22% 16%;
-    --muted-foreground: 217 15% 68%;
-    --accent: 230 30% 20%;
-    --accent-foreground: 226 90% 88%;
-    --destructive: 0 70% 58%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 223 20% 20%;
-    --input: 223 20% 30%;
-    --ring: 238 90% 72%;
-    --chart-1: 238 90% 72%;
-    --chart-2: 173 65% 52%;
-    --chart-grid: 223 20% 22%;
+    color-scheme: dark;
+    --background: 224 47% 6%;
+    --foreground: 210 40% 96%;
+    --card: 223 40% 10%;
+    --card-foreground: 210 40% 96%;
+    --popover: 223 40% 10%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 213 94% 68%;
+    --primary-foreground: 222 47% 9%;
+    --secondary: 222 30% 17%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 222 30% 16%;
+    --muted-foreground: 215 20% 72%;
+    --accent: 222 45% 20%;
+    --accent-foreground: 213 94% 84%;
+    --destructive: 0 84% 66%;
+    --destructive-foreground: 0 0% 6%;
+    --success: 152 60% 55%;
+    --border: 222 25% 20%;
+    /* Dark, worst case (computed): foreground 15.6:1, muted 8.3:1, input border 3.4:1. */
+    --input: 222 15% 46%;
+    --ring: 213 94% 68%;
+    --chart-1: 213 94% 68%;
+    --chart-2: 263 90% 76%;
+    --chart-grid: 222 25% 20%;
+
+    --glass-bg: 223 40% 11%;
+    --glass-alpha: 0.7;
+    --glass-alpha-strong: 0.9;
+    --glass-border: 0 0% 100% / 0.09;
+    --glass-highlight: 0 0% 100% / 0.05;
+    --glass-ring: 0 0% 100% / 0.02;
+    --glass-shadow: 0 1px 2px hsl(0 0% 0% / 0.3), 0 10px 30px -10px hsl(0 0% 0% / 0.55);
+    --glass-shadow-lg: 0 2px 4px hsl(0 0% 0% / 0.35), 0 24px 56px -12px hsl(0 0% 0% / 0.65);
+
+    --mesh-1: 221 83% 53% / 0.24;
+    --mesh-2: 243 75% 59% / 0.22;
+    --mesh-3: 270 70% 50% / 0.18;
+
+    --scrim: 224 60% 2% / 0.6;
+    --tooltip-bg: 223 40% 12% / 0.97;
   }
   * {
     @apply border-border;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* Keep keyboard focus from hiding under the sticky top bar. */
+    scroll-padding-top: 7rem;
+  }
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+    @apply min-h-screen bg-background text-foreground antialiased;
+    font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-feature-settings: 'cv11';
+  }
+  /* Fixed mesh layer: painted once, no background-attachment: fixed repaint cost on scroll. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 40rem at 0% 0%, hsl(var(--mesh-1)), transparent 60%),
+      radial-gradient(50rem 36rem at 100% 10%, hsl(var(--mesh-2)), transparent 60%),
+      radial-gradient(56rem 40rem at 60% 110%, hsl(var(--mesh-3)), transparent 60%),
+      hsl(var(--background));
   }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
+}
+
+@layer components {
+  /* Frosted surface for top-level panels (sidebar, top bar, cards). */
+  .glass {
+    background-color: hsl(var(--glass-bg) / var(--glass-alpha));
+    border: 1px solid hsl(var(--glass-border));
+    /* Crisp edge: darker outer border + a 1px inner white ring, brightest along the top. */
+    box-shadow:
+      inset 0 1px 0 hsl(var(--glass-highlight)),
+      inset 0 0 0 1px hsl(var(--glass-ring)),
+      var(--glass-shadow);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  }
+  /* More opaque variant for floating layers (dialogs, menus, toasts, tooltips). */
+  .glass-strong {
+    background-color: hsl(var(--glass-bg) / var(--glass-alpha-strong));
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: inset 0 1px 0 hsl(var(--glass-highlight)), var(--glass-shadow-lg);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
+  /* Nested translucent surface without its own blur (avoids stacking blur layers). */
+  .glass-flat {
+    background-color: hsl(var(--glass-bg) / 0.55);
+    border: 1px solid hsl(var(--glass-border));
+  }
+  /* Dimmed backdrop behind dialogs and the drawer (no blur: the panel on top already blurs). */
+  .scrim {
+    background-color: hsl(var(--scrim));
+  }
+  .tooltip-surface {
+    background-color: hsl(var(--tooltip-bg));
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: var(--glass-shadow-lg);
+  }
+
+  /* Staggered entrance: set --i on each item. */
+  .animate-enter {
+    animation: pa-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
+  .shimmer {
+    background-color: hsl(var(--muted));
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsl(var(--glass-bg) / 0.55) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: pa-shimmer 1.4s ease-in-out infinite;
+  }
+
+  .bar-fill {
+    background-image: linear-gradient(90deg, hsl(var(--primary) / 0.16), hsl(var(--primary) / 0.06));
+  }
+  .group:hover .bar-fill {
+    background-image: linear-gradient(90deg, hsl(var(--primary) / 0.24), hsl(var(--primary) / 0.1));
+  }
+}
+
+/* Solid fallback where backdrop-filter is unsupported, and for users who ask for less transparency. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-strong {
+    background-color: hsl(var(--glass-bg));
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    background-color: hsl(var(--glass-bg));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@keyframes pa-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pa-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* Sonner toasts as glass. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'].pa-toast {
+  background-color: hsl(var(--glass-bg) / var(--glass-alpha-strong));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--glass-border));
+  box-shadow: inset 0 1px 0 hsl(var(--glass-highlight)), var(--glass-shadow-lg);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border-radius: var(--radius);
+  font-family: inherit;
+}
+[data-sonner-toast].pa-toast [data-description] {
+  color: hsl(var(--muted-foreground));
+}
+[data-sonner-toast].pa-toast[data-type='success'] [data-icon] {
+  color: hsl(var(--success));
+}
+[data-sonner-toast].pa-toast[data-type='error'] [data-icon] {
+  color: hsl(var(--destructive));
+}
+[data-sonner-toast].pa-toast[data-type='info'] [data-icon] {
+  color: hsl(var(--primary));
+}
+[data-sonner-toast].pa-toast [data-close-button] {
+  background-color: hsl(var(--glass-bg));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--glass-border));
 }

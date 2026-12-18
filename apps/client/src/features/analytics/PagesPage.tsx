@@ -20,7 +20,7 @@ export function PagesPage() {
   const q = useAnalytics<PageRow[]>(id, ENDPOINT[tab], period, 100);
   return (
     <>
-      <AnalyticsHeader websiteId={id} title={t('nav.pages')} domain={website?.domain} />
+      <AnalyticsHeader title={t('nav.pages')} domain={website?.domain} />
       <Tabs
         label={t('pages.tabs')}
         value={tab}

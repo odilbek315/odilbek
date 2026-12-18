@@ -21,7 +21,7 @@ export function TechnologyPage() {
   const q = useAnalytics<NamedRow[]>(id, ENDPOINT[tab], period, 100);
   return (
     <>
-      <AnalyticsHeader websiteId={id} title={t('nav.technology')} domain={website?.domain} />
+      <AnalyticsHeader title={t('nav.technology')} domain={website?.domain} />
       <Tabs
         label={t('tech.tabs')}
         value={tab}

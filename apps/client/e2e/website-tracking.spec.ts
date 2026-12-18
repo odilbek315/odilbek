@@ -2,6 +2,8 @@ import { expect, test, type Page, type Response } from '@playwright/test';
 import { addWebsite, login, logout, register, statValue, toNumber, uniqueEmail } from './helpers';
 
 const SITE = 'http://localhost:5180';
+// The dashboard's port (picked in playwright.config.ts); the snippet points at it.
+const CLIENT_PORT = process.env.E2E_CLIENT_PORT ?? '5173';
 // A regular desktop Chrome UA: Playwright's default "HeadlessChrome" UA is dropped by the server's bot filter.
 const VISITOR_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -23,7 +25,9 @@ test('register → add website → snippet on a separate-origin page → events 
   // --- add website, copy the snippet shown in the UI
   const { id, snippet } = await addWebsite(page, { name: 'E2E Shop', domain: 'localhost', allowedDomains: ['localhost'] });
   expect(snippet).toMatch(
-    /^<script defer data-site-id="pa_[A-Za-z0-9]{16}" data-api="http:\/\/localhost:5173\/api\/track" src="http:\/\/localhost:5173\/tracker\.js"><\/script>$/,
+    new RegExp(
+      `^<script defer data-site-id="pa_[A-Za-z0-9]{16}" data-api="http://localhost:${CLIENT_PORT}/api/track" src="http://localhost:${CLIENT_PORT}/tracker\\.js"></script>$`,
+    ),
   );
 
   // --- embed that exact snippet into the third-party test site (different origin: :5180)

@@ -20,7 +20,7 @@ export function SourcesPage() {
   const campaigns = useAnalytics<CampaignRow[]>(id, 'campaigns', period, 100, { enabled: tab === 'campaigns' });
   return (
     <>
-      <AnalyticsHeader websiteId={id} title={t('nav.sources')} domain={website?.domain} />
+      <AnalyticsHeader title={t('nav.sources')} domain={website?.domain} />
       <Tabs
         label={t('sources.tabs')}
         value={tab}

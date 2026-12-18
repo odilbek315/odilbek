@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState, PageHeader } from '@/components/common/states';
+import { SiteAvatar } from '@/components/layout/Sidebar';
 import { useWebsites } from './api';
 import { t } from '@/i18n';
 
@@ -34,14 +35,15 @@ export function WebsitesListPage() {
         <EmptyState icon={<Globe aria-hidden="true" />} title={t('websites.empty.title')} description={t('websites.empty.body')} action={addButton} />
       ) : (
         <ul className="space-y-3">
-          {data.map((w) => (
-            <li key={w.id}>
-              <Card className="transition-colors hover:border-primary/50">
+          {data.map((w, i) => (
+            <li key={w.id} className="animate-enter" style={{ ['--i' as string]: i }}>
+              <Card className="transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-glass-lg">
                 <Link
                   to={`/websites/${w.id}`}
-                  className="flex items-center justify-between gap-4 rounded-lg p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-16 items-center gap-4 rounded-xl p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <div className="min-w-0">
+                  <SiteAvatar name={w.name} />
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{w.name}</p>
                     <p className="truncate text-sm text-muted-foreground">{w.domain}</p>
                   </div>

@@ -15,3 +15,10 @@ export function formatPercent(value: number | null): string {
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat('en-US').format(value);
 }
+
+const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** 1234 -> "1.2K"; pair with `formatNumber` in a `title` for the exact value. */
+export function formatCompact(value: number): string {
+  return compact.format(value);
+}

@@ -33,7 +33,7 @@ export function Tabs<K extends string>({ label, tabs, value, onChange, children 
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="mb-4 inline-flex max-w-full overflow-x-auto rounded-md border p-0.5">
+      <div role="tablist" aria-label={label} className="glass-flat mb-4 inline-flex max-w-full overflow-x-auto rounded-lg p-1">
         {tabs.map((tab, i) => {
           const selected = tab.key === value;
           return (
@@ -51,8 +51,8 @@ export function Tabs<K extends string>({ label, tabs, value, onChange, children 
               onClick={() => onChange(tab.key)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cn(
-                'whitespace-nowrap rounded px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                selected ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
+                'min-h-11 whitespace-nowrap rounded-md px-4 py-1.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none sm:min-h-9 focus-visible:ring-2 focus-visible:ring-ring',
+                selected ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
               )}
             >
               {tab.label}
