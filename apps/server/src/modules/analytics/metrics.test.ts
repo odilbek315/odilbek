@@ -25,7 +25,8 @@ describe('metrics', () => {
   it('conversionRate and percentage', () => {
     expect(conversionRate(1, 3)).toBe(33.3);
     expect(conversionRate(5, 0)).toBe(0);
-    expect(conversionRate(5, 2)).toBe(100);
+    expect(conversionRate(2, 2)).toBe(100);
+    expect(conversionRate(5, 2)).toBe(250); // pure ratio, no cap
     expect(percentage(1, 8)).toBe(12.5);
     expect(percentage(1, 0)).toBe(0);
   });

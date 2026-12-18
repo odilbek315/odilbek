@@ -19,7 +19,10 @@ export function averageDuration(
   return Math.round(total / multi.length / 1000);
 }
 
-/** Goal conversion rate in percent (1 decimal), capped at 100; 0 visitors -> 0. */
+/**
+ * Goal conversion rate in percent (1 decimal): converting distinct visitors / distinct visitors with any event
+ * in range. Numerator is a subset of the denominator, so it never exceeds 100 (no cap); 0 visitors -> 0.
+ */
 export function conversionRate(conversions: number, visitors: number): number {
-  return visitors > 0 ? Math.min(100, percentage(conversions, visitors)) : 0;
+  return percentage(conversions, visitors);
 }

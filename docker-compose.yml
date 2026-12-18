@@ -44,7 +44,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GEOIP_DB_PATH: ${GEOIP_DB_PATH:-}
       TRACKER_PATH: /app/packages/tracker/dist/tracker.js
-    # To enable geolocation, uncomment and set GEOIP_DB_PATH=/data/GeoLite2-City.mmdb:
+    # To enable geolocation, uncomment and set GEOIP_DB_PATH=/data/GeoLite2-Country.mmdb:
     # volumes:
     #   - ./geoip:/data:ro
     logging: *default-logging
