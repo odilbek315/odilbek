@@ -17,7 +17,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
-  const [serverError, setServerError] = useState<string | null>(null);
+  // Keep the error itself and format at render time, so the text follows a language switch.
+  const [serverError, setServerError] = useState<unknown>(null);
   const {
     register,
     handleSubmit,
@@ -32,7 +33,7 @@ export function LoginPage() {
       await login(values);
       navigate(from, { replace: true });
     } catch (e) {
-      setServerError(errorMessage(e));
+      setServerError(e);
     }
   }
 
@@ -50,9 +51,9 @@ export function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        {serverError && (
+        {serverError != null && (
           <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {serverError}
+            {errorMessage(serverError)}
           </p>
         )}
         <Field label={t('auth.field.email')} error={errors.email?.message}>

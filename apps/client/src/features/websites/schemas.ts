@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { t } from '@/i18n';
+import type { MessageKey } from '@/i18n';
+
+/** Messages are i18n keys, translated at display time by <Field> so they follow the active locale. */
+const k = (key: MessageKey) => key;
 
 /** Best-effort client-side hostname check; the server normalises and is authoritative. */
 export function isPlausibleDomain(input: string): boolean {
@@ -21,11 +24,11 @@ export function parseDomainList(text: string): string[] {
 }
 
 export const websiteFormSchema = z.object({
-  name: z.string().trim().min(1, t('validation.required')).max(100, t('validation.nameMax')),
-  domain: z.string().trim().min(1, t('validation.required')).refine(isPlausibleDomain, t('validation.domain')),
+  name: z.string().trim().min(1, k('validation.required')).max(100, k('validation.nameMax')),
+  domain: z.string().trim().min(1, k('validation.required')).refine(isPlausibleDomain, k('validation.domain')),
   allowedDomains: z
     .string()
-    .refine((v) => parseDomainList(v).every(isPlausibleDomain), t('validation.domain'))
-    .refine((v) => parseDomainList(v).length <= 20, t('validation.domainsMax')),
+    .refine((v) => parseDomainList(v).every(isPlausibleDomain), k('validation.domain'))
+    .refine((v) => parseDomainList(v).length <= 20, k('validation.domainsMax')),
 });
 export type WebsiteFormValues = z.infer<typeof websiteFormSchema>;

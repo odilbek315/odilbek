@@ -1,5 +1,6 @@
 import { useId, type ReactElement, cloneElement } from 'react';
 import { Label } from '@/components/ui/label';
+import { translateMaybe } from '@/i18n';
 
 interface FieldProps {
   label: string;
@@ -9,7 +10,9 @@ interface FieldProps {
 }
 
 /** Label + control + hint + inline error, wired with ids/aria attributes. */
-export function Field({ label, error, hint, children }: FieldProps) {
+export function Field({ label, error: rawError, hint, children }: FieldProps) {
+  // Schema errors are message keys; server errors arrive as text already.
+  const error = translateMaybe(rawError);
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;

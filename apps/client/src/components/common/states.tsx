@@ -2,11 +2,12 @@ import type { ReactNode } from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
+import { apiErrorMessage } from '@/lib/apiErrors';
 import { cn } from '@/lib/utils';
 import { t } from '@/i18n';
 
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
+  if (error instanceof ApiError) return apiErrorMessage(error);
   if (error instanceof TypeError) return t('common.error.network');
   return t('common.error.generic');
 }

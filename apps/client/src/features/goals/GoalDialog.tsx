@@ -23,7 +23,8 @@ function toValues(goal: Goal | null): GoalFormValues {
 export function GoalDialog({ websiteId, open, goal, onOpenChange }: { websiteId: string; open: boolean; goal: Goal | null; onOpenChange: (o: boolean) => void }) {
   const create = useCreateGoal(websiteId);
   const update = useUpdateGoal(websiteId);
-  const [serverError, setServerError] = useState<string | null>(null);
+  // Keep the error itself and format at render time, so the text follows a language switch.
+  const [serverError, setServerError] = useState<unknown>(null);
   const {
     register,
     handleSubmit,
@@ -52,7 +53,7 @@ export function GoalDialog({ websiteId, open, goal, onOpenChange }: { websiteId:
       }
       onOpenChange(false);
     } catch (e) {
-      setServerError(errorMessage(e));
+      setServerError(e);
     }
   }
 
@@ -86,9 +87,9 @@ export function GoalDialog({ websiteId, open, goal, onOpenChange }: { websiteId:
               <Input autoComplete="off" spellCheck={false} maxLength={64} {...register('eventName')} />
             </Field>
           )}
-          {serverError && (
+          {serverError != null && (
             <p role="alert" className="text-sm text-destructive">
-              {serverError}
+              {errorMessage(serverError)}
             </p>
           )}
           <DialogFooter>

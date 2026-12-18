@@ -30,7 +30,8 @@ function ServerError({ message }: { message: string | null }) {
 
 function DetailsCard() {
   const { user, setUser } = useAuth();
-  const [serverError, setServerError] = useState<string | null>(null);
+  // Keep the error itself and format at render time, so the text follows a language switch.
+  const [serverError, setServerError] = useState<unknown>(null);
   const {
     register,
     handleSubmit,
@@ -44,7 +45,7 @@ function DetailsCard() {
       setUser(updated);
       toast.success(t('profile.details.saved'));
     } catch (e) {
-      setServerError(errorMessage(e));
+      setServerError(e);
     }
   }
 
@@ -55,7 +56,7 @@ function DetailsCard() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <ServerError message={serverError} />
+          <ServerError message={serverError == null ? null : errorMessage(serverError)} />
           <Field label={t('auth.field.name')} error={errors.name?.message}>
             <Input autoComplete="name" {...register('name')} />
           </Field>
@@ -72,7 +73,8 @@ function DetailsCard() {
 }
 
 function PasswordCard() {
-  const [serverError, setServerError] = useState<string | null>(null);
+  // Keep the error itself and format at render time, so the text follows a language switch.
+  const [serverError, setServerError] = useState<unknown>(null);
   const {
     register,
     handleSubmit,
@@ -93,7 +95,7 @@ function PasswordCard() {
       toast.success(t('profile.password.changed'));
       reset();
     } catch (e) {
-      setServerError(errorMessage(e));
+      setServerError(e);
     }
   }
 
@@ -104,7 +106,7 @@ function PasswordCard() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <ServerError message={serverError} />
+          <ServerError message={serverError == null ? null : errorMessage(serverError)} />
           <Field label={t('profile.password.current')} error={errors.currentPassword?.message}>
             <Input type="password" autoComplete="current-password" {...register('currentPassword')} />
           </Field>
@@ -129,7 +131,7 @@ function DeleteAccountCard() {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
 
   async function confirm() {
     setPending(true);
@@ -140,7 +142,7 @@ function DeleteAccountCard() {
       clearSession();
       navigate('/login', { replace: true });
     } catch (e) {
-      setError(errorMessage(e));
+      setError(e);
     } finally {
       setPending(false);
     }
@@ -172,7 +174,7 @@ function DeleteAccountCard() {
           disabled={password.length === 0}
           onConfirm={() => void confirm()}
         >
-          <Field label={t('auth.field.password')} error={error ?? undefined}>
+          <Field label={t('auth.field.password')} error={error == null ? undefined : errorMessage(error)}>
             <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
         </ConfirmDelete>
