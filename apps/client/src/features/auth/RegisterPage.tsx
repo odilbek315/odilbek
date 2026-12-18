@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/common/Field';
+import { PasswordInput, PasswordStrength } from '@/components/common/PasswordInput';
 import { errorMessage } from '@/components/common/states';
 import { useAuth } from '@/lib/auth';
 import { t } from '@/i18n';
@@ -19,6 +20,7 @@ export function RegisterPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
+    watch,
   } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema), defaultValues: { name: '', email: '', password: '' } });
 
   if (status === 'authenticated') return <Navigate to="/" replace />;
@@ -40,7 +42,7 @@ export function RegisterPage() {
       footer={
         <>
           {t('auth.register.haveAccount')}{' '}
-          <Link to="/login" className="font-medium text-primary hover:underline">
+          <Link to="/login" className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {t('auth.register.loginLink')}
           </Link>
         </>
@@ -59,9 +61,10 @@ export function RegisterPage() {
           <Input type="email" autoComplete="email" {...register('email')} />
         </Field>
         <Field label={t('auth.field.password')} hint={t('auth.field.passwordHint')} error={errors.password?.message}>
-          <Input type="password" autoComplete="new-password" {...register('password')} />
+          <PasswordInput autoComplete="new-password" {...register('password')} />
         </Field>
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <PasswordStrength value={watch('password')} />
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? t('auth.register.submitting') : t('auth.register.submit')}
         </Button>
       </form>

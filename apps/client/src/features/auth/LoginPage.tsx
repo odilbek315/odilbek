@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/common/Field';
+import { PasswordInput } from '@/components/common/PasswordInput';
 import { errorMessage } from '@/components/common/states';
 import { useAuth } from '@/lib/auth';
 import { t } from '@/i18n';
@@ -42,7 +43,7 @@ export function LoginPage() {
       footer={
         <>
           {t('auth.login.noAccount')}{' '}
-          <Link to="/register" className="font-medium text-primary hover:underline">
+          <Link to="/register" className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {t('auth.login.registerLink')}
           </Link>
         </>
@@ -58,9 +59,9 @@ export function LoginPage() {
           <Input type="email" autoComplete="email" {...register('email')} />
         </Field>
         <Field label={t('auth.field.password')} error={errors.password?.message}>
-          <Input type="password" autoComplete="current-password" {...register('password')} />
+          <PasswordInput autoComplete="current-password" {...register('password')} />
         </Field>
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>
       </form>
