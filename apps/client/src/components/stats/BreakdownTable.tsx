@@ -36,6 +36,12 @@ function Num({ value }: { value: number }) {
   return <span title={short === exact ? undefined : exact}>{short}</span>;
 }
 
+/**
+ * Numeric column width from its header, so long localized headers ("TASHRIFCHILAR") are never cut off
+ * (uppercase + tracking is about 1.2ch per character at the header's text-xs size).
+ */
+const numericColumn = (header: string) => ({ width: `max(5rem, calc(${header.length * 1.2}ch + 1rem))` });
+
 /** Ranked list as a real table; each row has a soft gradient bar behind it whose width is relative to the largest value. */
 export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loading, error, onRetry }: Props) {
   if (loading) {
@@ -66,11 +72,11 @@ export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loadin
               {label}
             </th>
             {secondaryLabel && (
-              <th scope="col" className="w-24 px-2 py-1 text-right font-semibold">
+              <th scope="col" className="whitespace-nowrap px-2 py-1 text-right font-semibold" style={numericColumn(secondaryLabel)}>
                 {secondaryLabel}
               </th>
             )}
-            <th scope="col" className="w-20 px-2 py-1 text-right font-semibold sm:w-24">
+            <th scope="col" className="whitespace-nowrap px-2 py-1 text-right font-semibold" style={numericColumn(valueLabel)}>
               {valueLabel}
             </th>
           </tr>

@@ -275,7 +275,7 @@ export const uz: Record<MessageKey, string> = {
   "table.unknown": "Noma'lum",
   "source.type.DIRECT": "To'g'ridan-to'g'ri",
   "source.type.SEARCH": "Qidiruv",
-  "source.type.SOCIAL": "Ijtimoiy tarmoqlar",
+  "source.type.SOCIAL": "Ijtimoiy",
   "source.type.REFERRAL": "Havola",
   "source.type.CAMPAIGN": "Kampaniya",
 

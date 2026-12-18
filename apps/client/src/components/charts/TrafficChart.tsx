@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/common/states';
-import { formatCompact, formatDate, formatNumber } from '@/lib/format';
+import { formatCompact, formatDay, formatNumber } from '@/lib/format';
 import type { ChartMetric } from '@/components/stats/StatCards';
 import type { Timeseries } from '@/features/analytics/api';
 import { getLocale, t, type MessageKey } from '@/i18n';
@@ -13,12 +13,12 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function formatBucket(iso: string, interval: 'hour' | 'day'): string {
   const d = new Date(iso);
   if (interval === 'hour') return `${pad(d.getUTCHours())}:00`;
-  return formatDate(d, { month: 'short', day: 'numeric' });
+  return formatDay(d);
 }
 
 function fullBucket(iso: string, interval: 'hour' | 'day'): string {
   const d = new Date(iso);
-  const day = formatDate(d, { month: 'short', day: 'numeric', year: 'numeric' });
+  const day = formatDay(d, true);
   return interval === 'hour' ? `${day}, ${pad(d.getUTCHours())}:00 UTC` : day;
 }
 

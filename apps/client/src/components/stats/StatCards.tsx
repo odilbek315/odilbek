@@ -56,14 +56,15 @@ export function StatCards({ data, loading, selected, onSelect }: Props) {
             key={i.label}
             style={{ ['--i' as string]: index }}
             className={cn(
-              'glass animate-enter relative min-w-0 rounded-xl p-4 text-card-foreground transition-[box-shadow,transform,border-color] duration-200',
+              'glass animate-enter relative flex min-w-0 flex-col rounded-xl p-4 text-card-foreground transition-[box-shadow,transform,border-color] duration-200',
               selectable && 'hover:-translate-y-0.5 hover:shadow-glass-lg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
               active && 'border-primary/60 ring-1 ring-primary/40 dark:border-primary/50',
               // Five cards on a two-column phone grid: let the last one span the row.
               index === items.length - 1 && 'col-span-2 sm:col-span-1',
             )}
           >
-            <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            {/* Labels may wrap to two lines (longer in some languages); values stay bottom-aligned across a row. */}
+            <dt className="flex items-start gap-2 text-xs font-medium text-muted-foreground">
               <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
               {selectable ? (
                 // Stretched toggle: the ::after covers the whole card so the card is the hit area.
@@ -72,15 +73,15 @@ export function StatCards({ data, loading, selected, onSelect }: Props) {
                   aria-pressed={active}
                   aria-describedby={valueId}
                   onClick={() => onSelect?.(i.metric as ChartMetric)}
-                  className="truncate text-left after:absolute after:inset-0 after:cursor-pointer after:rounded-xl focus-visible:outline-none"
+                  className="line-clamp-2 break-words text-left after:absolute after:inset-0 after:cursor-pointer after:rounded-xl focus-visible:outline-none"
                 >
                   {i.label}
                 </button>
               ) : (
-                <span className="truncate">{i.label}</span>
+                <span className="line-clamp-2 break-words">{i.label}</span>
               )}
             </dt>
-            <dd id={valueId} className="mt-2 truncate text-2xl font-bold tabular-nums tracking-tight">{i.value}</dd>
+            <dd id={valueId} className="mt-auto truncate pt-2 text-2xl font-bold tabular-nums tracking-tight">{i.value}</dd>
             {active && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-primary" />}
           </div>
         );
