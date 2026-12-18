@@ -50,6 +50,8 @@ export default defineConfig({
   use: {
     baseURL: clientUrl,
     trace: 'retain-on-failure',
+    // The specs use English text selectors; pin the browser language so the client defaults to English.
+    locale: 'en-US',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

@@ -102,6 +102,27 @@ describe('LocaleProvider', () => {
     expect(mounts).toBe(1);
   });
 
+  it('does not trigger React key warnings for static sibling children', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function Pass({ children }: { children: ReactNode }) {
+      return <section>{children}</section>;
+    }
+    const Pages = () => <span>{t('nav.pages')}</span>;
+    const Goals = () => <span>{t('nav.goals')}</span>;
+    render(
+      <LocaleProvider>
+        <Pass>
+          <Pages />
+          <Goals />
+        </Pass>
+        <p>static</p>
+      </LocaleProvider>,
+    );
+    act(() => setLocale('uz'));
+    expect(screen.getByText('Sahifalar')).toBeInTheDocument();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it('useLocale works without a provider (reads the store)', () => {
     function Show() {
       return <span>{useLocale().locale}</span>;
