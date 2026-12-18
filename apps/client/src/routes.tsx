@@ -10,7 +10,12 @@ import { NewWebsitePage } from '@/features/websites/NewWebsitePage';
 import { WebsiteGuard } from '@/features/websites/WebsiteGuard';
 import { WebsiteSettingsPage } from '@/features/settings/WebsiteSettingsPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
-import { GeographyPage, GoalsPage, OverviewPage, PagesPage, SourcesPage, TechnologyPage } from '@/features/analytics/Placeholder';
+import { OverviewPage } from '@/features/analytics/OverviewPage';
+import { PagesPage } from '@/features/analytics/PagesPage';
+import { SourcesPage } from '@/features/analytics/SourcesPage';
+import { TechnologyPage } from '@/features/analytics/TechnologyPage';
+import { GeographyPage } from '@/features/analytics/GeographyPage';
+import { GoalsPage } from '@/features/goals/GoalsPage';
 import { EmptyState } from '@/components/common/states';
 import { t } from '@/i18n';
 
@@ -29,8 +34,7 @@ function NotFoundPage() {
 }
 
 /**
- * Route table. Task 7: replace the placeholder elements below (OverviewPage, PagesPage, SourcesPage,
- * TechnologyPage, GeographyPage, GoalsPage) with the real analytics pages; keep the paths.
+ * Route table. The selected period lives in the URL search params (?period=…) and is carried across sub-pages.
  */
 export function AppRoutes() {
   return (

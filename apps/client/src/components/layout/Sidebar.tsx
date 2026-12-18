@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { NavLink, useMatch, useNavigate } from 'react-router-dom';
+import { NavLink, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BarChart3,
   Cpu,
@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { periodSearch } from '@/lib/period';
 import { useWebsites } from '@/features/websites/api';
 import { Logo } from '@/features/auth/AuthLayout';
 import { t, type MessageKey } from '@/i18n';
@@ -56,11 +57,14 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const websiteId = rawId && rawId !== 'new' ? rawId : undefined;
   const subPath = match?.params['*'] ? `/${match.params['*']}` : '';
   const { data: websites, isLoading } = useWebsites();
+  const [searchParams] = useSearchParams();
+  // Keep the selected period when moving between a website's pages or switching websites.
+  const search = periodSearch(searchParams);
 
   function onSelect(id: string) {
     if (!id) return;
     // Keep the current sub-route when switching websites (e.g. /pages stays /pages).
-    navigate(`/websites/${id}${websiteId ? subPath : ''}`);
+    navigate(`/websites/${id}${websiteId ? subPath : ''}${websiteId ? search : ''}`);
     onNavigate?.();
   }
 
@@ -105,7 +109,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         {websiteId && (
           <div className="space-y-1">
             {SITE_NAV.map((n) => (
-              <Item key={n.sub} to={`/websites/${websiteId}${n.sub}`} end={n.end} icon={n.icon} label={t(n.label)} onNavigate={onNavigate} />
+              <Item key={n.sub} to={`/websites/${websiteId}${n.sub}${n.sub === '/settings' ? '' : search}`} end={n.end} icon={n.icon} label={t(n.label)} onNavigate={onNavigate} />
             ))}
           </div>
         )}

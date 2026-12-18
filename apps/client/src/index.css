@@ -24,6 +24,9 @@
     --input: 220 13% 78%;
     --ring: 243 75% 52%;
     --radius: 0.625rem;
+    --chart-1: 243 75% 52%;
+    --chart-2: 173 80% 28%;
+    --chart-grid: 220 13% 90%;
   }
   .dark {
     --background: 224 30% 7%;
@@ -45,6 +48,9 @@
     --border: 223 20% 20%;
     --input: 223 20% 30%;
     --ring: 238 90% 72%;
+    --chart-1: 238 90% 72%;
+    --chart-2: 173 65% 52%;
+    --chart-grid: 223 20% 22%;
   }
   * {
     @apply border-border;
