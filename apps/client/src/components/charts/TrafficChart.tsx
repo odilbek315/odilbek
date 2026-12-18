@@ -2,23 +2,24 @@ import { useId, useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/common/states';
-import { formatCompact, formatNumber } from '@/lib/format';
+import { formatCompact, formatDay, formatNumber } from '@/lib/format';
 import type { ChartMetric } from '@/components/stats/StatCards';
 import type { Timeseries } from '@/features/analytics/api';
 import { t, type MessageKey } from '@/i18n';
+import { useLocale } from '@/i18n/useLocale';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Axis label: HH:00 for hourly buckets, "Mon DD" for daily ones (UTC, matching the server buckets). */
+/** Axis label: HH:00 for hourly buckets, "Mon DD" (active locale) for daily ones (UTC, matching the server buckets). */
 export function formatBucket(iso: string, interval: 'hour' | 'day'): string {
   const d = new Date(iso);
   if (interval === 'hour') return `${pad(d.getUTCHours())}:00`;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return formatDay(d);
 }
 
 function fullBucket(iso: string, interval: 'hour' | 'day'): string {
   const d = new Date(iso);
-  const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const day = formatDay(d, true);
   return interval === 'hour' ? `${day}, ${pad(d.getUTCHours())}:00 UTC` : day;
 }
 
@@ -65,6 +66,7 @@ export function TrafficChart({ data, metric = 'visitors', loading, error, onRetr
   const gradientId = `${titleId.replace(/:/g, '')}-fill`;
   const metricLabel = t(METRIC_LABEL[metric]);
   const interval = data?.interval ?? 'day';
+  const { locale } = useLocale();
 
   const summary = useMemo(() => {
     if (!data || data.points.length === 0) return t('chart.summaryEmpty');
@@ -81,7 +83,8 @@ export function TrafficChart({ data, metric = 'visitors', loading, error, onRetr
       peak: formatNumber(values[peakIdx]),
       peakDate: fullBucket(data.points[peakIdx].date, data.interval),
     });
-  }, [data, metric, metricLabel]);
+    // locale: the summary's dates and numbers are formatted in it, so recompute on a language switch.
+  }, [data, metric, metricLabel, locale]);
 
   const color = 'hsl(var(--chart-1))';
 

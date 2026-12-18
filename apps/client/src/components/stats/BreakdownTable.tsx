@@ -36,6 +36,13 @@ function Num({ value }: { value: number }) {
   return <span title={short === exact ? undefined : exact}>{short}</span>;
 }
 
+/**
+ * Numeric column width from its header, so long localized headers ("TASHRIFCHILAR") are never cut off
+ * (measured in Chromium: uppercase + tracking averages ~0.86ch per character in Plus Jakarta Sans, whose "0" is wide;
+ * 1ch per character keeps ~15% slack without starving the name column).
+ */
+const numericColumn = (header: string) => ({ width: `max(5rem, calc(${header.length}ch + 1rem))` });
+
 /** Ranked list as a real table; each row has a soft gradient bar behind it whose width is relative to the largest value. */
 export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loading, error, onRetry }: Props) {
   if (loading) {
@@ -66,11 +73,11 @@ export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loadin
               {label}
             </th>
             {secondaryLabel && (
-              <th scope="col" className="w-24 px-2 py-1 text-right font-semibold">
+              <th scope="col" className="whitespace-nowrap px-2 py-1 text-right font-semibold" style={numericColumn(secondaryLabel)}>
                 {secondaryLabel}
               </th>
             )}
-            <th scope="col" className="w-20 px-2 py-1 text-right font-semibold sm:w-24">
+            <th scope="col" className="whitespace-nowrap px-2 py-1 text-right font-semibold" style={numericColumn(valueLabel)}>
               {valueLabel}
             </th>
           </tr>
@@ -84,10 +91,11 @@ export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loadin
                   className="bar-fill absolute inset-y-0.5 left-0 rounded-md transition-[width] duration-300"
                   style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }}
                 />
-                <span className="relative flex items-center gap-2" title={r.label}>
-                  <span className="truncate">{r.label}</span>
+                <span className="relative flex items-center gap-2" title={r.tag ? `${r.label} (${r.tag})` : r.label}>
+                  <span className="max-w-full shrink-0 truncate">{r.label}</span>
+                  {/* The category badge gives way before the name does (long localized categories, e.g. "IJTIMOIY TARMOQ"). */}
                   {r.tag && (
-                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className="min-w-0 truncate rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                       {r.tag}
                     </span>
                   )}

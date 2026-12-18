@@ -6,6 +6,7 @@ import { RealtimeBadge } from '@/features/analytics/RealtimeBadge';
 import { useWebsite } from '@/features/websites/api';
 import { periodSearch, usePeriod } from '@/lib/period';
 import { t, type MessageKey } from '@/i18n';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 import { UserMenu } from './UserMenu';
 
@@ -62,7 +63,7 @@ function PeriodControl() {
 
 /**
  * Sticky glass bar: menu button (mobile), breadcrumb, period selector + realtime badge (website analytics pages),
- * theme toggle and account menu. On narrow screens the analytics controls wrap onto a second row.
+ * language switcher, theme toggle and account menu. On narrow screens the analytics controls wrap onto a second row.
  */
 export function TopBar({ menuTrigger }: { menuTrigger: ReactNode }) {
   const { pathname } = useLocation();
@@ -100,6 +101,7 @@ export function TopBar({ menuTrigger }: { menuTrigger: ReactNode }) {
           </div>
         )}
         <div className="flex items-center gap-1">
+          <LanguageSwitcher />
           <ThemeToggle />
           <UserMenu />
         </div>

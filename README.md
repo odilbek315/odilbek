@@ -12,6 +12,19 @@ A self-hosted, privacy-focused web analytics platform in the spirit of Plausible
 - Goals (path or custom event) with conversion counts and rates
 - Realtime "active visitors" badge (polling, every 5 s)
 - CSV export, dark/light theme, retention cleanup job
+- English and Uzbek (O'zbekcha, Latin script) UI with an in-app language switcher; numbers and dates follow the language
+
+## Localization
+
+The dashboard ships in **English** (`en`) and **Uzbek** (`uz`, O'zbekcha, Latin script).
+
+- Switch languages from the globe menu (`EN` / `UZ`) in the top bar, or in the corner of the login and register pages. The page updates in place, without a reload.
+- The choice is saved in `localStorage` (`pa-locale`). Without a saved choice, a browser language starting with `uz` selects Uzbek; anything else selects English. `<html lang>` follows the active language.
+- Numbers, compact numbers, percentages, durations, chart axis dates and country names use `Intl` with `uz-Latn-UZ` for Uzbek (falling back to `en-US` when the runtime lacks the data). Chart buckets are still shown in UTC.
+- API errors are mapped from their server codes (for example `INVALID_CREDENTIALS`, `CONFLICT`, `RATE_LIMITED`) to translated messages, falling back to the server's English text.
+- Product and technical names (Private Analytics, CSV, UTM, GeoIP, URL, code snippets) are not translated.
+
+Adding a language is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#localization-i18n).
 
 ## Tech stack
 

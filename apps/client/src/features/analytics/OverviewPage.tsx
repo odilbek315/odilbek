@@ -26,7 +26,7 @@ import {
 import { AnalyticsHeader } from './AnalyticsHeader';
 import { OnboardingCard } from './OnboardingCard';
 import { realtimeQueryOptions } from './RealtimeBadge';
-import { countryRows, namedRows, pageRows, sourceRows } from './rows';
+import { countryRows, deviceRows, namedRows, pageRows, sourceRows } from './rows';
 
 const PANEL_LIMIT = 5;
 
@@ -193,7 +193,7 @@ export function OverviewPage() {
             <BreakdownTable
               label={t('table.device')}
               valueLabel={t('table.visitors')}
-              rows={devices.data && namedRows(devices.data)}
+              rows={devices.data && deviceRows(devices.data)}
               loading={devices.isLoading}
               error={devices.error}
               onRetry={() => void devices.refetch()}

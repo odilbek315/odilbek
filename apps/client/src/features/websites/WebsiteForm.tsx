@@ -22,7 +22,8 @@ export function WebsiteForm({
   readOnly?: boolean;
   onSubmit: (input: WebsiteInput) => Promise<void>;
 }) {
-  const [serverError, setServerError] = useState<string | null>(null);
+  // Keep the error itself and format at render time, so the text follows a language switch.
+  const [serverError, setServerError] = useState<unknown>(null);
   const {
     register,
     handleSubmit,
@@ -41,15 +42,15 @@ export function WebsiteForm({
     try {
       await onSubmit({ name: values.name, domain: values.domain, allowedDomains: parseDomainList(values.allowedDomains) });
     } catch (e) {
-      setServerError(errorMessage(e));
+      setServerError(e);
     }
   }
 
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="space-y-4">
-      {serverError && (
+      {serverError != null && (
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {serverError}
+          {errorMessage(serverError)}
         </p>
       )}
       <Field label={t('websites.field.name')} error={errors.name?.message}>

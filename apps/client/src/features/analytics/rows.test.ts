@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { sourceRows } from './rows';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLocale } from '@/i18n';
+import { deviceRows, sourceRows } from './rows';
 
 const row = (sourceType: string, sourceName: string | null) => ({ sourceType, sourceName, visitors: 5, visits: 7 });
 
@@ -21,5 +22,24 @@ describe('sourceRows', () => {
   });
   it('falls back to "Unknown" for an unrecognised type without a name', () => {
     expect(sourceRows([row('WEIRD', null)])[0]).toMatchObject({ label: 'Unknown' });
+  });
+});
+
+describe('deviceRows', () => {
+  afterEach(() => setLocale('en'));
+  const dev = (name: string) => ({ name, visitors: 3, percentage: 50 });
+  it('translates known device types and keeps the raw key', () => {
+    expect(deviceRows([dev('desktop'), dev('mobile'), dev('tablet')]).map((r) => r.label)).toEqual(['Desktop', 'Mobile', 'Tablet']);
+    setLocale('uz');
+    const rows = deviceRows([dev('desktop'), dev('mobile'), dev('tablet')]);
+    expect(rows.map((r) => r.label)).toEqual(['Kompyuter', 'Mobil', 'Planshet']);
+    expect(rows.map((r) => r.key)).toEqual(['desktop', 'mobile', 'tablet']);
+  });
+  it('falls back to the raw value, or Unknown when empty', () => {
+    expect(deviceRows([dev('console')])[0].label).toBe('console');
+    expect(deviceRows([dev('')])[0].label).toBe('Unknown');
+  });
+  it('can show the percentage', () => {
+    expect(deviceRows([dev('mobile')], true)[0].valueText).toBe('3 (50%)');
   });
 });

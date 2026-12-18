@@ -23,7 +23,8 @@ export function MembersCard({ website }: { website: Website }) {
   const members = useMembers(website.id, isOwner);
   const add = useAddMember(website.id);
   const remove = useRemoveMember(website.id);
-  const [serverError, setServerError] = useState<string | null>(null);
+  // Keep the error itself and format at render time, so the text follows a language switch.
+  const [serverError, setServerError] = useState<unknown>(null);
   const {
     register,
     handleSubmit,
@@ -38,7 +39,7 @@ export function MembersCard({ website }: { website: Website }) {
       toast.success(t('settings.members.invited'));
       reset();
     } catch (e) {
-      setServerError(errorMessage(e));
+      setServerError(e);
     }
   }
 
@@ -69,7 +70,7 @@ export function MembersCard({ website }: { website: Website }) {
           <>
             <form onSubmit={handleSubmit(invite)} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-start">
               <div className="flex-1">
-                <Field label={t('settings.members.invite')} error={errors.email?.message ?? serverError ?? undefined}>
+                <Field label={t('settings.members.invite')} error={errors.email?.message ?? (serverError == null ? undefined : errorMessage(serverError))}>
                   <Input type="email" autoComplete="off" placeholder={t('settings.members.invitePlaceholder')} {...register('email')} />
                 </Field>
               </div>

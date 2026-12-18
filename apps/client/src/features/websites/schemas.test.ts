@@ -16,7 +16,8 @@ describe('website form validation', () => {
     expect(r.success).toBe(false);
     if (!r.success) {
       const f = r.error.flatten().fieldErrors;
-      expect(f.name).toEqual(['This field is required.']);
+      // Message keys; <Field> translates them in the active locale.
+      expect(f.name).toEqual(['validation.required']);
       expect(f.domain).toBeDefined();
       expect(f.allowedDomains).toBeDefined();
     }
