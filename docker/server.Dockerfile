@@ -44,9 +44,7 @@ COPY apps/server/prisma apps/server/prisma
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/packages/tracker/dist packages/tracker/dist
 COPY docker/server-entrypoint.sh /usr/local/bin/server-entrypoint.sh
-RUN chmod +x /usr/local/bin/server-entrypoint.sh \
-RUN sed -i "s/$//" /usr/local/bin/server-entrypoint.sh
-RUN chown -R node:node /app
+RUN sed -i 's/$//' /usr/local/bin/server-entrypoint.sh \n && chmod +x /usr/local/bin/server-entrypoint.sh \n && chown -R node:node /app
 USER node
 EXPOSE 4100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
