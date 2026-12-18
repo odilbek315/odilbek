@@ -129,7 +129,8 @@ describe('delete account', () => {
     expect(res.status).toBe(204);
     const ids = (await prisma.website.findMany({ select: { id: true } })).map((w) => w.id).sort();
     expect(ids).toEqual([shared.id, viewed.id].sort());
-    expect(sole.id && soleWithViewer.id).toBeTruthy();
+    expect(ids).not.toContain(sole.id);
+    expect(ids).not.toContain(soleWithViewer.id);
     expect(await prisma.goal.count()).toBe(0);
     const members = await prisma.websiteMember.findMany({ where: { websiteId: { in: [shared.id, viewed.id] } } });
     expect(members.map((m) => `${m.websiteId}:${m.userId}:${m.role}`).sort()).toEqual(
