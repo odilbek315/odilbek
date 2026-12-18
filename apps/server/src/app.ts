@@ -9,8 +9,16 @@ import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { AppError } from './lib/errors';
+import { createAuthRateLimit } from './middleware/rateLimits';
+import { createAuthRouter } from './modules/auth/auth.routes';
+import { createUsersRouter } from './modules/users/users.routes';
 
-export function createApp(): Express {
+export interface AppOptions {
+  /** Max login/register/refresh requests per minute per IP (default 10). Tests raise it. */
+  authRateLimitMax?: number;
+}
+
+export function createApp(options: AppOptions = {}): Express {
   const app = express();
   app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
@@ -40,7 +48,11 @@ export function createApp(): Express {
     }),
   );
 
-  // Feature routers are mounted here by later tasks.
+  // Limiter state is per app instance so tests stay deterministic.
+  app.use('/api/auth', createAuthRouter(createAuthRateLimit(options.authRateLimitMax)));
+  app.use('/api/users', createUsersRouter());
+
+  // Further feature routers are mounted here by later tasks.
 
   app.use(notFoundHandler);
   app.use(errorHandler);
