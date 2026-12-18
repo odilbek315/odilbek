@@ -17,5 +17,9 @@
     "db:migrate:dev": "npm run db:migrate:dev -w @pa/server",
     "db:seed": "npm run db:seed -w @pa/server",
     "pretest": "npm run build -w @pa/tracker"
+  },
+  "overrides": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }
