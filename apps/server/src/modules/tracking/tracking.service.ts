@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import { insertEvent, isDuplicateEvent } from '../events/events.service';
@@ -41,7 +42,12 @@ export async function ingestEvent(input: IngestInput, now: Date = new Date()): P
   const referrerHost = referrer ? hostOf(referrer) : null;
   const { browser, os } = parseUserAgent(userAgent);
 
+  // Country is resolved outside the interactive transaction (may open the mmdb file on first use).
+  const country = await lookupCountry(ip);
+
   return prisma.$transaction(async (tx) => {
+    // Serialize ingests of one visitor so concurrent beacons cannot create two sessions or slip past dedupe.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${website.id + ':' + visitorId}))`;
     if (await isDuplicateEvent(tx, { websiteId: website.id, visitorId, name, path, now })) {
       return { status: 'duplicate' };
     }
@@ -61,7 +67,7 @@ export async function ingestEvent(input: IngestInput, now: Date = new Date()): P
         browser,
         os,
         device: deviceFromWidth(screenWidth),
-        getCountry: () => lookupCountry(ip),
+        country,
       },
     });
 
@@ -78,15 +84,14 @@ export async function ingestEvent(input: IngestInput, now: Date = new Date()): P
 
     const date = utcDay(now);
     const inc = { pageviews: isPageview ? 1 : 0, visits: isNew ? 1 : 0, events: isPageview ? 0 : 1 };
-    await tx.dailyStats.upsert({
-      where: { websiteId_date: { websiteId: website.id, date } },
-      create: { websiteId: website.id, date, ...inc },
-      update: {
-        pageviews: { increment: inc.pageviews },
-        visits: { increment: inc.visits },
-        events: { increment: inc.events },
-      },
-    });
+    // Native upsert: concurrent first events of a day from different visitors must not hit a unique violation.
+    await tx.$executeRaw`
+      INSERT INTO "DailyStats" ("id", "websiteId", "date", "pageviews", "visits", "events")
+      VALUES (${randomUUID()}, ${website.id}, ${date}::date, ${inc.pageviews}, ${inc.visits}, ${inc.events})
+      ON CONFLICT ("websiteId", "date") DO UPDATE SET
+        "pageviews" = "DailyStats"."pageviews" + EXCLUDED."pageviews",
+        "visits" = "DailyStats"."visits" + EXCLUDED."visits",
+        "events" = "DailyStats"."events" + EXCLUDED."events"`;
     return { status: 'stored' };
   });
 }

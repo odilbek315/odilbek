@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
+import { createLogger } from '../src/lib/logger';
 import { prisma } from '../src/lib/prisma';
 import { ingestEvent } from '../src/modules/tracking/tracking.service';
 import { resetDb } from './helpers/db';
@@ -203,5 +204,60 @@ describe('GET /tracker.js', () => {
     expect(res.headers['access-control-allow-origin']).toBe('*');
     expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect(res.text.length).toBeGreaterThan(100);
+  });
+});
+
+describe('concurrency', () => {
+  const site = () => ({ id: websiteId, domain: 'example.com', allowedDomains: [] as string[] });
+  const base = { referrer: null, screenWidth: 1400, userAgent: UA };
+
+  it('two concurrent different events from the same new visitor create exactly one session', async () => {
+    const t = new Date();
+    const ip = '203.0.113.50';
+    const names = ['pageview', 'signup', 'a', 'b', 'c', 'd'];
+    const rs = await Promise.all(
+      names.map((name) => ingestEvent({ ...base, ip, website: site(), name, url: 'https://example.com/' }, t)),
+    );
+    expect(rs.every((r) => r.status === 'stored')).toBe(true);
+    expect(await prisma.session.count()).toBe(1);
+    expect(await prisma.trackingEvent.count()).toBe(6);
+    expect(await prisma.dailyStats.findFirstOrThrow()).toMatchObject({ visits: 1, pageviews: 1, events: 5 });
+  });
+
+  it('concurrent first events of the day from different visitors all land in one DailyStats row', async () => {
+    const t = new Date();
+    const results = await Promise.allSettled(
+      Array.from({ length: 8 }, (_, i) =>
+        ingestEvent({ ...base, ip: `198.51.100.${i + 1}`, website: site(), name: 'pageview', url: 'https://example.com/' }, t),
+      ),
+    );
+    expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
+    expect(await prisma.dailyStats.count()).toBe(1);
+    expect(await prisma.dailyStats.findFirstOrThrow()).toMatchObject({ visits: 8, pageviews: 8 });
+  });
+});
+
+describe('logging', () => {
+  async function capture(level: string): Promise<string[]> {
+    const lines: string[] = [];
+    const stream = { write: (s: string) => void lines.push(s) };
+    const logged = createApp({ trackRateLimitMax: 1000, logger: createLogger(level, stream) });
+    await post(logged, payload(), { 'X-Real-IP': '203.0.113.77', 'CF-Connecting-IP': '203.0.113.80' });
+    await request(logged).get('/tracker.js').set('User-Agent', UA).set('X-Real-IP', '203.0.113.77');
+    return lines;
+  }
+
+  it('never writes IP or UA to logs, even at debug', async () => {
+    const out = (await capture('debug')).join('');
+    expect(out.length).toBeGreaterThan(0);
+    for (const secret of ['::ffff:127.0.0.1', '"::1"', 'remoteAddress":"1', '203.0.113.', 'Mozilla', 'Chrome/120']) expect(out).not.toContain(secret);
+  });
+
+  it('track and tracker.js requests are logged at debug only', async () => {
+    expect(await capture('info')).toEqual([]);
+    const lines = (await capture('debug')).map((l) => JSON.parse(l) as { level: number; req?: { url: string } });
+    const reqLines = lines.filter((l) => l.req);
+    expect(reqLines.length).toBeGreaterThanOrEqual(2);
+    expect(reqLines.every((l) => l.level === 20)).toBe(true);
   });
 });

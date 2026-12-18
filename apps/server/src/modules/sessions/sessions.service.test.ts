@@ -26,27 +26,26 @@ beforeEach(async () => {
 });
 afterAll(() => prisma.$disconnect());
 
-const resolve = (visitorId: string, now: Date, getCountry?: () => Promise<string | null>) =>
-  prisma.$transaction((tx) => resolveSession(tx, { websiteId, visitorId, now, landing: { ...landing, getCountry } }));
+const resolve = (visitorId: string, now: Date, country?: string | null) =>
+  prisma.$transaction((tx) => resolveSession(tx, { websiteId, visitorId, now, landing: { ...landing, country } }));
 
 describe('resolveSession', () => {
   it('timeout is 30 minutes', () => expect(SESSION_TIMEOUT_MS).toBe(30 * 60 * 1000));
 
   it('creates a session when none exists, with country', async () => {
-    const r = await resolve('v1', t0, async () => 'UZ');
+    const r = await resolve('v1', t0, 'UZ');
     expect(r.isNew).toBe(true);
     expect(r.session.country).toBe('UZ');
     expect(r.session.pageviewCount).toBe(0);
     expect(r.session.startedAt).toEqual(t0);
   });
 
-  it('does not resolve country when reusing a session', async () => {
-    const a = await resolve('v1', t0);
-    await prisma.session.update({ where: { id: a.session.id }, data: { lastActivityAt: t0 } });
-    let called = false;
-    const b = await resolve('v1', new Date(t0.getTime() + 60_000), async () => ((called = true), 'XX'));
+  it('keeps the original country when reusing a session', async () => {
+    const a = await resolve('v1', t0, 'UZ');
+    const b = await resolve('v1', new Date(t0.getTime() + 60_000), 'US');
     expect(b.isNew).toBe(false);
-    expect(called).toBe(false);
+    expect(b.session.country).toBe('UZ');
+    expect(b.session.id).toBe(a.session.id);
   });
 
   it('reuses at +29:59, creates new at +30:01', async () => {
