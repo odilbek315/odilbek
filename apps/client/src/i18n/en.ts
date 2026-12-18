@@ -203,6 +203,7 @@ export const en = {
   'chart.summaryEmpty': 'No traffic recorded in this period.',
   'chart.hour': 'hour',
   'chart.day': 'day',
+  'chart.utcNote': 'Hours (UTC)',
 
   'table.empty': 'No data for this period yet.',
   'table.viewAll': 'View all',

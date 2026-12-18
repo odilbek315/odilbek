@@ -86,6 +86,11 @@ export function TrafficChart({ data, loading, error, onRetry }: Props) {
       ) : (
         <>
           <p className="sr-only">{summary}</p>
+          {data?.interval === 'hour' && (
+            <p aria-hidden="true" className="mb-1 text-xs text-muted-foreground">
+              {t('chart.utcNote')}
+            </p>
+          )}
           <div className="h-64 w-full" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.points ?? []} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
