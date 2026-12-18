@@ -3,9 +3,20 @@ import { env } from '../../config/env';
 import { logger } from '../../lib/logger';
 
 let readerPromise: Promise<Reader<CountryResponse> | null> | undefined;
+let readerPath: string | undefined;
+
+/** Test-only: drops the cached reader so a changed GEOIP_DB_PATH is picked up. */
+export function resetGeoReader(): void {
+  readerPromise = undefined;
+  readerPath = undefined;
+}
 
 function getReader(): Promise<Reader<CountryResponse> | null> {
   if (!env.GEOIP_DB_PATH) return Promise.resolve(null);
+  if (readerPath !== env.GEOIP_DB_PATH) {
+    readerPromise = undefined;
+    readerPath = env.GEOIP_DB_PATH;
+  }
   readerPromise ??= open<CountryResponse>(env.GEOIP_DB_PATH).catch((err: unknown) => {
     logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'GeoIP database unreadable; country disabled');
     return null;
@@ -22,4 +33,9 @@ export async function lookupCountry(ip: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/** True only when a database path is configured AND the reader actually loads. */
+export async function isGeoipEnabled(): Promise<boolean> {
+  return (await getReader()) !== null;
 }

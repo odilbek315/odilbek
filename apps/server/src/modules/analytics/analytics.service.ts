@@ -1,6 +1,5 @@
-import { env } from '../../config/env';
-import { DAY_MS, type ResolvedPeriod } from '../../lib/dates';
-import { ts } from '../../lib/dates';
+import { DAY_MS, ts, type ResolvedPeriod } from '../../lib/dates';
+import { isGeoipEnabled } from '../tracking/geo';
 import { prisma } from '../../lib/prisma';
 import { conversionRate, percentage } from './metrics';
 
@@ -103,7 +102,7 @@ export function getPages(websiteId: string, p: ResolvedPeriod, limit: number): P
     SELECT path, COUNT(DISTINCT "visitorId")::int AS visitors, COUNT(*)::int AS pageviews
     FROM "TrackingEvent"
     WHERE "websiteId" = ${websiteId} AND name = 'pageview' AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp
-    GROUP BY path ORDER BY visitors DESC, path ASC LIMIT ${limit}`;
+    GROUP BY path ORDER BY visitors DESC, path COLLATE "C" ASC LIMIT ${limit}`;
 }
 
 /** pageviews = number of sessions entering at that page. */
@@ -112,7 +111,7 @@ export function getEntryPages(websiteId: string, p: ResolvedPeriod, limit: numbe
     SELECT "entryPage" AS path, COUNT(DISTINCT "visitorId")::int AS visitors, COUNT(*)::int AS pageviews
     FROM "Session"
     WHERE "websiteId" = ${websiteId} AND "pageviewCount" > 0 AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
-    GROUP BY "entryPage" ORDER BY visitors DESC, path ASC LIMIT ${limit}`;
+    GROUP BY "entryPage" ORDER BY visitors DESC, "entryPage" COLLATE "C" ASC LIMIT ${limit}`;
 }
 
 /** pageviews = number of sessions exiting at that page. */
@@ -121,7 +120,7 @@ export function getExitPages(websiteId: string, p: ResolvedPeriod, limit: number
     SELECT "exitPage" AS path, COUNT(DISTINCT "visitorId")::int AS visitors, COUNT(*)::int AS pageviews
     FROM "Session"
     WHERE "websiteId" = ${websiteId} AND "pageviewCount" > 0 AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
-    GROUP BY "exitPage" ORDER BY visitors DESC, path ASC LIMIT ${limit}`;
+    GROUP BY "exitPage" ORDER BY visitors DESC, "exitPage" COLLATE "C" ASC LIMIT ${limit}`;
 }
 
 export interface SourceRow {
@@ -136,7 +135,7 @@ export function getSources(websiteId: string, p: ResolvedPeriod, limit: number):
     SELECT "sourceType"::text AS "sourceType", "sourceName", COUNT(DISTINCT "visitorId")::int AS visitors, COUNT(*)::int AS visits
     FROM "Session"
     WHERE "websiteId" = ${websiteId} AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
-    GROUP BY "sourceType", "sourceName" ORDER BY visitors DESC, "sourceName" ASC NULLS LAST, "sourceType" ASC LIMIT ${limit}`;
+    GROUP BY "sourceType", "sourceName" ORDER BY visitors DESC, "sourceName" COLLATE "C" ASC NULLS LAST, "sourceType"::text COLLATE "C" ASC LIMIT ${limit}`;
 }
 
 export function getCampaigns(websiteId: string, p: ResolvedPeriod, limit: number) {
@@ -148,7 +147,7 @@ export function getCampaigns(websiteId: string, p: ResolvedPeriod, limit: number
     WHERE "websiteId" = ${websiteId} AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
       AND ("utmSource" IS NOT NULL OR "utmMedium" IS NOT NULL OR "utmCampaign" IS NOT NULL)
     GROUP BY "utmSource", "utmMedium", "utmCampaign"
-    ORDER BY visitors DESC, "utmSource" ASC NULLS LAST, "utmMedium" ASC NULLS LAST, "utmCampaign" ASC NULLS LAST LIMIT ${limit}`;
+    ORDER BY visitors DESC, "utmSource" COLLATE "C" ASC NULLS LAST, "utmMedium" COLLATE "C" ASC NULLS LAST, "utmCampaign" COLLATE "C" ASC NULLS LAST LIMIT ${limit}`;
 }
 
 export type BreakdownDimension = 'browser' | 'os' | 'device';
@@ -172,26 +171,26 @@ export async function getBreakdown(
       ? await prisma.$queryRaw<R[]>`
           SELECT browser AS name, COUNT(DISTINCT "visitorId")::int AS visitors FROM "Session"
           WHERE "websiteId" = ${websiteId} AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
-          GROUP BY browser ORDER BY visitors DESC, name ASC`
+          GROUP BY browser ORDER BY visitors DESC, browser COLLATE "C" ASC`
       : dimension === 'os'
         ? await prisma.$queryRaw<R[]>`
           SELECT os AS name, COUNT(DISTINCT "visitorId")::int AS visitors FROM "Session"
           WHERE "websiteId" = ${websiteId} AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
-          GROUP BY os ORDER BY visitors DESC, name ASC`
+          GROUP BY os ORDER BY visitors DESC, os COLLATE "C" ASC`
         : await prisma.$queryRaw<R[]>`
           SELECT device AS name, COUNT(DISTINCT "visitorId")::int AS visitors FROM "Session"
           WHERE "websiteId" = ${websiteId} AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
-          GROUP BY device ORDER BY visitors DESC, name ASC`;
+          GROUP BY device ORDER BY visitors DESC, device COLLATE "C" ASC`;
   const total = rows.reduce((sum, r) => sum + r.visitors, 0);
   return rows.slice(0, limit).map((r) => ({ ...r, percentage: percentage(r.visitors, total) }));
 }
 
 export async function getCountries(websiteId: string, p: ResolvedPeriod, limit: number) {
-  const geoipEnabled = Boolean(env.GEOIP_DB_PATH);
+  const geoipEnabled = await isGeoipEnabled();
   const rows = await prisma.$queryRaw<{ country: string; visitors: number }[]>`
     SELECT country, COUNT(DISTINCT "visitorId")::int AS visitors FROM "Session"
     WHERE "websiteId" = ${websiteId} AND country IS NOT NULL AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp
-    GROUP BY country ORDER BY visitors DESC, country ASC LIMIT ${limit}`;
+    GROUP BY country ORDER BY visitors DESC, country COLLATE "C" ASC LIMIT ${limit}`;
   return { geoipEnabled, rows };
 }
 
@@ -207,31 +206,34 @@ export interface GoalRow {
 export async function getGoals(websiteId: string, p: ResolvedPeriod): Promise<GoalRow[]> {
   const goals = await prisma.goal.findMany({ where: { websiteId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
   if (goals.length === 0) return [];
-  const { visitors } = await getOverview(websiteId, p);
-  const out: GoalRow[] = [];
-  for (const g of goals) {
-    let conversions = 0;
-    if (g.type === 'EVENT' && g.eventName) {
-      const [r] = await prisma.$queryRaw<{ n: number }[]>`
-        SELECT COUNT(DISTINCT "visitorId")::int AS n FROM "TrackingEvent"
-        WHERE "websiteId" = ${websiteId} AND name = ${g.eventName} AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp`;
-      conversions = r?.n ?? 0;
-    } else if (g.type === 'PAGEVIEW' && g.pathPattern) {
-      const wildcard = g.pathPattern.endsWith('*');
-      const [r] = wildcard
-        ? await prisma.$queryRaw<{ n: number }[]>`
-            SELECT COUNT(DISTINCT "visitorId")::int AS n FROM "TrackingEvent"
-            WHERE "websiteId" = ${websiteId} AND name = 'pageview' AND starts_with(path, ${g.pathPattern.slice(0, -1)})
-              AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp`
-        : await prisma.$queryRaw<{ n: number }[]>`
-            SELECT COUNT(DISTINCT "visitorId")::int AS n FROM "TrackingEvent"
-            WHERE "websiteId" = ${websiteId} AND name = 'pageview' AND path = ${g.pathPattern}
-              AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp`;
-      conversions = r?.n ?? 0;
-    }
-    out.push({ goalId: g.id, name: g.name, type: g.type, conversions, conversionRate: conversionRate(conversions, visitors) });
-  }
-  return out;
+  const [v] = await prisma.$queryRaw<{ visitors: number }[]>`
+    SELECT COUNT(DISTINCT "visitorId")::int AS visitors FROM "Session"
+    WHERE "websiteId" = ${websiteId} AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp`;
+  const visitors = v?.visitors ?? 0;
+  return Promise.all(
+    goals.map(async (g): Promise<GoalRow> => {
+      let conversions = 0;
+      if (g.type === 'EVENT' && g.eventName) {
+        const [r] = await prisma.$queryRaw<{ n: number }[]>`
+          SELECT COUNT(DISTINCT "visitorId")::int AS n FROM "TrackingEvent"
+          WHERE "websiteId" = ${websiteId} AND name = ${g.eventName} AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp`;
+        conversions = r?.n ?? 0;
+      } else if (g.type === 'PAGEVIEW' && g.pathPattern) {
+        const wildcard = g.pathPattern.endsWith('*');
+        const [r] = wildcard
+          ? await prisma.$queryRaw<{ n: number }[]>`
+              SELECT COUNT(DISTINCT "visitorId")::int AS n FROM "TrackingEvent"
+              WHERE "websiteId" = ${websiteId} AND name = 'pageview' AND starts_with(path, ${g.pathPattern.slice(0, -1)})
+                AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp`
+          : await prisma.$queryRaw<{ n: number }[]>`
+              SELECT COUNT(DISTINCT "visitorId")::int AS n FROM "TrackingEvent"
+              WHERE "websiteId" = ${websiteId} AND name = 'pageview' AND path = ${g.pathPattern}
+                AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp`;
+        conversions = r?.n ?? 0;
+      }
+      return { goalId: g.id, name: g.name, type: g.type, conversions, conversionRate: conversionRate(conversions, visitors) };
+    }),
+  );
 }
 
 export async function getRealtime(websiteId: string, now: Date) {
@@ -239,7 +241,7 @@ export async function getRealtime(websiteId: string, now: Date) {
   const pages = await prisma.$queryRaw<{ path: string; visitors: number }[]>`
     SELECT path, COUNT(DISTINCT "visitorId")::int AS visitors FROM "TrackingEvent"
     WHERE "websiteId" = ${websiteId} AND "createdAt" > ${ts(since)}::timestamp AND "createdAt" <= ${ts(now)}::timestamp
-    GROUP BY path ORDER BY visitors DESC, path ASC LIMIT 10`;
+    GROUP BY path ORDER BY visitors DESC, path COLLATE "C" ASC LIMIT 10`;
   const [a] = await prisma.$queryRaw<{ n: number }[]>`
     SELECT COUNT(DISTINCT "visitorId")::int AS n FROM "TrackingEvent"
     WHERE "websiteId" = ${websiteId} AND "createdAt" > ${ts(since)}::timestamp AND "createdAt" <= ${ts(now)}::timestamp`;

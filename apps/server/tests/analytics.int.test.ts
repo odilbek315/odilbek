@@ -2,6 +2,8 @@ import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { prisma } from '../src/lib/prisma';
+import { env } from '../src/config/env';
+import { resetGeoReader } from '../src/modules/tracking/geo';
 import { cleanupOldData } from '../src/scripts/cleanup';
 import { clock, hit, NOW, seedAnalytics, UA } from './helpers/analyticsSeed';
 import { resetDb } from './helpers/db';
@@ -158,6 +160,19 @@ describe('sources, campaigns, tech', () => {
   });
   it('countries without GeoIP', async () => {
     expect((await get('countries')).body.data).toEqual({ geoipEnabled: false, rows: [] });
+  });
+  it('configured but missing/corrupt GEOIP_DB_PATH still reports geoipEnabled:false', async () => {
+    const prev = env.GEOIP_DB_PATH;
+    try {
+      for (const bogus of ['C:/definitely/not/here.mmdb', new URL('../package.json', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')]) {
+        resetGeoReader();
+        (env as { GEOIP_DB_PATH?: string }).GEOIP_DB_PATH = bogus; // missing file, then a non-mmdb file
+        expect((await get('countries')).body.data).toEqual({ geoipEnabled: false, rows: [] });
+      }
+    } finally {
+      (env as { GEOIP_DB_PATH?: string }).GEOIP_DB_PATH = prev;
+      resetGeoReader();
+    }
   });
 });
 
