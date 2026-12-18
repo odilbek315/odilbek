@@ -29,6 +29,13 @@ describe('uz dictionary', () => {
     );
   });
 
+  it('keeps source category badges short enough to fit the 3-column panel untruncated', () => {
+    // DIRECT is a row label, not a badge. 9 chars ("Kampaniya") is the longest verified to fit at 1440px and 375px.
+    for (const k of ['source.type.SEARCH', 'source.type.SOCIAL', 'source.type.REFERRAL', 'source.type.CAMPAIGN'] as const) {
+      expect(uz[k].length, `${k} = ${uz[k]}`).toBeLessThanOrEqual(9);
+    }
+  });
+
   it('never calls the pseudonymous counting "anonim"', () => {
     for (const k of keys) expect(uz[k].toLowerCase(), k).not.toContain('anonim');
   });

@@ -38,9 +38,10 @@ function Num({ value }: { value: number }) {
 
 /**
  * Numeric column width from its header, so long localized headers ("TASHRIFCHILAR") are never cut off
- * (uppercase + tracking is about 1.2ch per character at the header's text-xs size).
+ * (measured in Chromium: uppercase + tracking averages ~0.86ch per character in Plus Jakarta Sans, whose "0" is wide;
+ * 1ch per character keeps ~15% slack without starving the name column).
  */
-const numericColumn = (header: string) => ({ width: `max(5rem, calc(${header.length * 1.2}ch + 1rem))` });
+const numericColumn = (header: string) => ({ width: `max(5rem, calc(${header.length}ch + 1rem))` });
 
 /** Ranked list as a real table; each row has a soft gradient bar behind it whose width is relative to the largest value. */
 export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loading, error, onRetry }: Props) {

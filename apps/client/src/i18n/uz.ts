@@ -278,8 +278,8 @@ export const uz: Record<MessageKey, string> = {
   "device.tablet": "Planshet",
   "source.type.DIRECT": "To'g'ridan-to'g'ri",
   "source.type.SEARCH": "Qidiruv",
-  "source.type.SOCIAL": "Ijtimoiy tarmoq",
-  "source.type.REFERRAL": "Yo'naltiruvchi",
+  "source.type.SOCIAL": "Ijtimoiy",
+  "source.type.REFERRAL": "Havola",
   "source.type.CAMPAIGN": "Kampaniya",
 
   "overview.export": "CSV eksport",
