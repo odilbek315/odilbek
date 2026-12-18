@@ -67,3 +67,10 @@ describe('LoginPage validation', () => {
     expect(await screen.findByText('Invalid email or password')).toBeInTheDocument();
   });
 });
+
+describe('LoginPage language switcher', () => {
+  it('offers the language switcher without the app top bar', () => {
+    renderPage();
+    expect(screen.getByRole('button', { name: 'Language: English' })).toBeVisible();
+  });
+});

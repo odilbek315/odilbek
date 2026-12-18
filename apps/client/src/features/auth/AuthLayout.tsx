@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BarChart3, Gauge, ServerCog, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { cn } from '@/lib/utils';
 import { t, type MessageKey } from '@/i18n';
 
@@ -20,7 +21,7 @@ const BENEFITS: { icon: LucideIcon; title: MessageKey; body: MessageKey }[] = [
   { icon: Gauge, title: 'auth.brand.benefit3.title', body: 'auth.brand.benefit3.body' },
 ];
 
-/** Split auth layout: brand panel (lg+) on the left, glass form card on the right; card only on small screens. */
+/** Split auth layout: brand panel (lg+) on the left, glass form card on the right (with a language menu); card only on small screens. */
 export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle: string; children: ReactNode; footer: ReactNode }) {
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -46,7 +47,11 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
         <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} {t('app.name')}</p>
       </aside>
 
-      <div className="flex items-center justify-center px-4 py-10 sm:px-8">
+      <div className="relative flex items-center justify-center px-4 pb-10 pt-16 sm:px-8 lg:py-10">
+        {/* No top bar on auth pages: the language menu sits in the form column's corner. */}
+        <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
+          <LanguageSwitcher className="glass rounded-xl" />
+        </div>
         <div className="w-full max-w-md">
           <div className="mb-8 flex justify-center lg:hidden">
             <Logo className="text-lg" />
