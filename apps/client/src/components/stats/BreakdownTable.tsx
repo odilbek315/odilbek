@@ -90,10 +90,11 @@ export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loadin
                   className="bar-fill absolute inset-y-0.5 left-0 rounded-md transition-[width] duration-300"
                   style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }}
                 />
-                <span className="relative flex items-center gap-2" title={r.label}>
-                  <span className="truncate">{r.label}</span>
+                <span className="relative flex items-center gap-2" title={r.tag ? `${r.label} (${r.tag})` : r.label}>
+                  <span className="max-w-full shrink-0 truncate">{r.label}</span>
+                  {/* The category badge gives way before the name does (long localized categories, e.g. "IJTIMOIY TARMOQ"). */}
                   {r.tag && (
-                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className="min-w-0 truncate rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                       {r.tag}
                     </span>
                   )}
