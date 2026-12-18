@@ -25,6 +25,10 @@ const SPECIFIC: Record<string, MessageKey> = {
  * User-facing text for an API error: a translated specific message when the server text is known; otherwise
  * the server's own (English) text in English, or a translated generic message for its code in other locales;
  * finally the raw server message for unknown codes.
+ *
+ * Trade-off: outside English (e.g. uz), detailed server text that is not in SPECIFIC is replaced by the generic
+ * message for its code (VALIDATION_ERROR -> "Ba'zi ma'lumotlar noto'g'ri…"), so some detail is lost. Add the
+ * message to SPECIFIC (plus en/uz keys) when that detail matters to users.
  */
 export function apiErrorMessage(error: ApiError): string {
   const specific = SPECIFIC[error.message];

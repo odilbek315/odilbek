@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { setLocale } from '@/i18n';
+import { isMessageKey, setLocale } from '@/i18n';
 import { ApiError } from './api';
 import { apiErrorMessage } from './apiErrors';
 import { errorMessage } from '@/components/common/states';
@@ -46,5 +46,29 @@ describe('errorMessage', () => {
   it('translates network errors', () => {
     setLocale('uz');
     expect(errorMessage(new TypeError('Failed to fetch'))).toMatch(/^Serverga ulanib/);
+  });
+});
+
+describe('error code coverage', () => {
+  // Every `code` apps/server emits, from:
+  //   grep -rhoE "'[A-Z][A-Z_]{3,}'" apps/server/src --include=*.ts
+  // (AppError(...) calls, lib/errors.ts helpers, middleware/errorHandler.ts, middleware/rateLimits.ts, app.ts).
+  // Update this list when the server adds a code.
+  const SERVER_CODES = [
+    'BAD_REQUEST',
+    'CONFLICT',
+    'DB_UNAVAILABLE',
+    'FORBIDDEN',
+    'INTERNAL_ERROR',
+    'INVALID_CREDENTIALS',
+    'NOT_FOUND',
+    'PAYLOAD_TOO_LARGE',
+    'RATE_LIMITED',
+    'UNAUTHORIZED',
+    'UNSUPPORTED_MEDIA_TYPE',
+    'VALIDATION_ERROR',
+  ];
+  it.each(SERVER_CODES)('%s has an apiError.code.* message', (code) => {
+    expect(isMessageKey(`apiError.code.${code}`)).toBe(true);
   });
 });

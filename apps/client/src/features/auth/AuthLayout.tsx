@@ -28,7 +28,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
       <aside aria-label={t('app.name')} className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex xl:p-16">
         <Logo className="text-lg" />
         <div className="max-w-lg">
-          <p className="text-4xl font-bold leading-tight tracking-tight xl:text-5xl">{t('auth.brand.valueProp')}</p>
+          <p className="text-balance text-3xl font-bold leading-tight tracking-tight xl:text-4xl 2xl:text-5xl">{t('auth.brand.valueProp')}</p>
           <p className="mt-4 text-lg text-muted-foreground">{t('app.tagline')}</p>
           <ul className="mt-10 space-y-5">
             {BENEFITS.map(({ icon: Icon, title: titleKey, body }, i) => (
