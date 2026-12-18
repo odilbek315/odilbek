@@ -12,6 +12,7 @@ import { AppError } from './lib/errors';
 import { createAuthRateLimit } from './middleware/rateLimits';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createUsersRouter } from './modules/users/users.routes';
+import { createWebsitesRouter } from './modules/websites/websites.routes';
 
 export interface AppOptions {
   /** Max login/register/refresh requests per minute per IP (default 10). Tests raise it. */
@@ -51,6 +52,7 @@ export function createApp(options: AppOptions = {}): Express {
   // Limiter state is per app instance so tests stay deterministic.
   app.use('/api/auth', createAuthRouter(createAuthRateLimit(options.authRateLimitMax)));
   app.use('/api/users', createUsersRouter());
+  app.use('/api/websites', createWebsitesRouter());
 
   // Further feature routers are mounted here by later tasks.
 

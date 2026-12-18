@@ -12,6 +12,7 @@ const schema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
   VISITOR_HASH_SECRET: z.string().min(32, 'must be at least 32 characters'),
   CLIENT_ORIGIN: z.string().url().default('http://localhost:5173'),
+  PUBLIC_URL: z.string().url().default('http://localhost:4100'),
   // "false" | "true" | hop count (e.g. "1" behind Nginx)
   TRUST_PROXY: z
     .string()
