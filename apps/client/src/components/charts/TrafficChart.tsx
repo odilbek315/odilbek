@@ -5,7 +5,8 @@ import { ErrorState } from '@/components/common/states';
 import { formatCompact, formatDay, formatNumber } from '@/lib/format';
 import type { ChartMetric } from '@/components/stats/StatCards';
 import type { Timeseries } from '@/features/analytics/api';
-import { getLocale, t, type MessageKey } from '@/i18n';
+import { t, type MessageKey } from '@/i18n';
+import { useLocale } from '@/i18n/useLocale';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -65,7 +66,7 @@ export function TrafficChart({ data, metric = 'visitors', loading, error, onRetr
   const gradientId = `${titleId.replace(/:/g, '')}-fill`;
   const metricLabel = t(METRIC_LABEL[metric]);
   const interval = data?.interval ?? 'day';
-  const locale = getLocale();
+  const { locale } = useLocale();
 
   const summary = useMemo(() => {
     if (!data || data.points.length === 0) return t('chart.summaryEmpty');

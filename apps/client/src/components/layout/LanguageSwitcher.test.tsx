@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getLocale, setLocale } from '@/i18n';
-import { LocaleProvider } from '@/i18n/LocaleProvider';
+import { renderWithLocale } from '@/test/renderWithLocale';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 afterEach(() => {
@@ -19,11 +19,7 @@ describe('LanguageSwitcher', () => {
 
   it('is keyboard operable and switches the language in place', async () => {
     const user = userEvent.setup();
-    render(
-      <LocaleProvider>
-        <LanguageSwitcher />
-      </LocaleProvider>,
-    );
+    renderWithLocale(() => <LanguageSwitcher />);
     screen.getByRole('button', { name: 'Language: English' }).focus();
     await user.keyboard('{Enter}');
     const uz = await screen.findByRole('menuitemradio', { name: /O'zbekcha/ });

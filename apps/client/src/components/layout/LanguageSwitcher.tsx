@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LOCALES, t, type Locale } from '@/i18n';
-import { useLocale } from '@/i18n/LocaleProvider';
+import { useLocale } from '@/i18n/useLocale';
 import { cn } from '@/lib/utils';
 
 /**

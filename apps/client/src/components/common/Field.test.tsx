@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
-import { LocaleProvider } from '@/i18n/LocaleProvider';
+import { renderWithLocale } from '@/test/renderWithLocale';
 import { setLocale } from '@/i18n';
 import { loginSchema } from '@/features/auth/schemas';
 import { Field } from './Field';
@@ -9,13 +9,11 @@ afterEach(() => act(() => setLocale('en')));
 
 describe('Field errors', () => {
   it('translates message-key errors and follows a locale switch', () => {
-    render(
-      <LocaleProvider>
-        <Field label="Email" error="validation.required">
-          <input />
-        </Field>
-      </LocaleProvider>,
-    );
+    renderWithLocale(() => (
+      <Field label="Email" error="validation.required">
+        <input />
+      </Field>
+    ));
     expect(screen.getByRole('alert')).toHaveTextContent('This field is required.');
     act(() => setLocale('uz'));
     expect(screen.getByRole('alert')).toHaveTextContent("Bu maydon to'ldirilishi shart.");

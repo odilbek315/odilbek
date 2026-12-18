@@ -89,7 +89,7 @@ Typical authenticated website route: `authenticate` (verify Bearer JWT, set `res
 
 | Path | Content |
 |---|---|
-| `main.tsx`, `App.tsx` | providers: locale, theme, TanStack Query, router, auth, toaster |
+| `main.tsx`, `App.tsx` | root (subscribes to the locale) and providers: theme, TanStack Query, router, auth, toaster |
 | `routes.tsx` | route table; protected routes render inside `AppShell` |
 | `components/layout` | shell: `AppShell`, `Sidebar`, `UserMenu`, `ThemeToggle`, `LanguageSwitcher`, `ProtectedRoute` |
 | `components/ui`, `components/common` | shadcn/Radix primitives; shared states, copy button, form field |
@@ -97,7 +97,7 @@ Typical authenticated website route: `authenticate` (verify Bearer JWT, set `res
 | `features/analytics` | website pages: overview (stat cards + traffic chart), pages, sources, technology, geography, plus the realtime badge |
 | `lib/api.ts` | fetch wrapper: access token in memory only, `credentials: 'include'`, on 401 one shared refresh call then one retry; typed `ApiError` |
 | `lib/auth.tsx`, `theme.tsx`, `queryClient.ts` | auth context, dark/light theme, query defaults |
-| `i18n/` | `t(key, vars)` over flat dictionaries (`en.ts`, `uz.ts`), a persisted locale store, `LocaleProvider` / `useLocale()`; see [Localization](#localization-i18n) |
+| `i18n/` | `t(key, vars)` over flat dictionaries (`en.ts`, `uz.ts`), a persisted locale store, `useLocale()`; see [Localization](#localization-i18n) |
 | `lib/format.ts`, `lib/apiErrors.ts` | `Intl` number/date formatting in the active locale (UTC); API error code to message mapping |
 
 Routes: `/login`, `/register`, `/` (dashboard), `/websites`, `/websites/new`, `/websites/:websiteId` (+ `pages`, `sources`, `technology`, `geography`, `goals`, `settings`), `/profile`. In development Vite (port 5173) proxies `/api` and `/tracker.js` to the server on 4100. In Docker, nginx serves the built SPA and proxies the same paths.
@@ -105,15 +105,17 @@ Routes: `/login`, `/register`, `/` (dashboard), `/websites`, `/websites/new`, `/
 ### Localization (i18n)
 
 - **Messages.** `i18n/en.ts` is the source of truth: a flat `as const` object whose keys form `MessageKey`. Every other locale is typed `Record<MessageKey, string>`, so a missing key fails `tsc`. Placeholders are `{name}`; `uz.test.ts` checks that every locale has the same keys and placeholder sets as English.
-- **Reactivity.** `t()` reads the active locale from a small module store (`getLocale` / `setLocale` / `subscribeLocale`). `LocaleProvider` (top of `App.tsx`) subscribes with `useSyncExternalStore` and re-renders the whole tree with fresh element objects when the locale changes, so plain `t()` calls update in place: nothing remounts, so form state, focus and cached queries are kept. Components that need the locale itself call `useLocale()`. Values computed outside render (toasts already on screen) keep their language.
+- **Reactivity.** `t()` reads the active locale from a small module store (`getLocale` / `setLocale` / `subscribeLocale`). `App` calls `useLocale()` (a `useSyncExternalStore` subscription) and builds the whole provider tree itself, so a switch re-renders the root and cascades through every component, portals included, and plain `t()` calls update in place. Nothing remounts: form state, focus and cached queries are kept. Values computed outside render (toasts already on screen) keep their language.
+- **Memoization rule.** The cascade stops at memoized work. Any `React.memo` component, `useMemo` or `useCallback` that calls `t()` or a `lib/format.ts` helper must depend on `useLocale().locale` (see `TrafficChart`'s summary), or it keeps the old language until its other inputs change.
 - **Validation and errors.** Zod schemas emit message keys and `<Field>` translates them at render. Forms keep the caught error object and call `errorMessage()` at render. For an `ApiError` that tries the exact server message (for detail the coarse codes lack), then the error code, then the raw server text (see `lib/apiErrors.ts`).
 - **Formatting.** `lib/format.ts` caches `Intl` formatters per locale; `intlLocale()` picks the first tag the runtime supports (`uz-Latn-UZ`, `uz-Latn`, `uz`) and falls back to `en-US`. Dates are always formatted with `timeZone: 'UTC'`.
-- **Persistence and default.** `localStorage['pa-locale']` (accessed in try/catch), else `navigator.language` starting with `uz`, else `en`. `document.documentElement.lang` follows the locale.
+- **Persistence and default.** `localStorage['pa-locale']` (accessed in try/catch), else `navigator.language` starting with `uz`, else `en`. `document.documentElement.lang` follows the locale; `public/theme-init.js` (external, CSP-safe) already sets it from the saved choice before first paint.
+- **Server values.** Device types (`desktop` / `mobile` / `tablet`) are translated through `device.*` keys (`deviceRows` in `features/analytics/rows.ts`); unknown values are shown as sent.
 
 **Adding a language** (for example Russian, `ru`):
 
 1. Create `apps/client/src/i18n/ru.ts` exporting `export const ru: Record<MessageKey, string> = { … }` with every key from `en.ts`, keeping each `{placeholder}`.
-2. Register it in `i18n/index.ts`: add `'ru'` to the `Locale` union and `isLocale`, add it to `DICTIONARIES`, and add a `LOCALES` entry (`short: 'RU'`, `nativeName: 'Русский'`, `intl: ['ru-RU', 'ru']`). The switcher lists `LOCALES` automatically.
+2. Register it in `i18n/index.ts`: add `'ru'` to the `Locale` union and `isLocale` (and to the allow-list in `public/theme-init.js`), add it to `DICTIONARIES`, and add a `LOCALES` entry (`short: 'RU'`, `nativeName: 'Русский'`, `intl: ['ru-RU', 'ru']`). The switcher lists `LOCALES` automatically.
 3. Optionally extend `detectLocale` so a matching `navigator.language` selects it by default.
 4. Copy `uz.test.ts` (or parametrize it) for the new dictionary, then run `npm run typecheck` and `npm test -w @pa/client`.
 

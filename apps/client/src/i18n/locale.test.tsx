@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { useEffect, type ReactNode } from 'react';
 import { detectLocale, getLocale, intlLocale, readInitialLocale, setLocale, t, LOCALE_STORAGE_KEY } from './index';
-import { LocaleProvider, useLocale } from './LocaleProvider';
+import { useLocale } from './useLocale';
+import { renderWithLocale } from '@/test/renderWithLocale';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 afterEach(() => {
   act(() => setLocale('en'));
@@ -66,7 +68,7 @@ describe('setLocale', () => {
   });
 });
 
-describe('LocaleProvider', () => {
+describe('root re-render (App.tsx pattern)', () => {
   it('re-renders plain t() callers deep in the tree without remounting them', () => {
     let mounts = 0;
     function Label() {
@@ -75,7 +77,6 @@ describe('LocaleProvider', () => {
       }, []);
       return <span data-testid="label">{t('nav.settings')}</span>;
     }
-    // A pass-through wrapper whose children come from above: the classic bail-out trap.
     function Shell({ children }: { children: ReactNode }) {
       return <div>{children}</div>;
     }
@@ -87,14 +88,12 @@ describe('LocaleProvider', () => {
         </button>
       );
     }
-    render(
-      <LocaleProvider>
-        <Shell>
-          <Label />
-          <Switch />
-        </Shell>
-      </LocaleProvider>,
-    );
+    renderWithLocale(() => (
+      <Shell>
+        <Label />
+        <Switch />
+      </Shell>
+    ));
     expect(screen.getByTestId('label')).toHaveTextContent('Settings');
     act(() => screen.getByRole('button').click());
     expect(screen.getByTestId('label')).toHaveTextContent('Sozlamalar');
@@ -102,28 +101,24 @@ describe('LocaleProvider', () => {
     expect(mounts).toBe(1);
   });
 
-  it('does not trigger React key warnings for static sibling children', () => {
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
-    function Pass({ children }: { children: ReactNode }) {
-      return <section>{children}</section>;
+  it('re-translates content inside an open Radix portal', () => {
+    function Menu() {
+      return (
+        <DropdownMenu defaultOpen modal={false}>
+          <DropdownMenuTrigger>{t('nav.account')}</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>{t('nav.logout')}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
     }
-    const Pages = () => <span>{t('nav.pages')}</span>;
-    const Goals = () => <span>{t('nav.goals')}</span>;
-    render(
-      <LocaleProvider>
-        <Pass>
-          <Pages />
-          <Goals />
-        </Pass>
-        <p>static</p>
-      </LocaleProvider>,
-    );
+    renderWithLocale(() => <Menu />);
+    expect(screen.getByRole('menuitem')).toHaveTextContent('Log out');
     act(() => setLocale('uz'));
-    expect(screen.getByText('Sahifalar')).toBeInTheDocument();
-    expect(errors).not.toHaveBeenCalled();
+    expect(screen.getByRole('menuitem')).toHaveTextContent('Chiqish');
   });
 
-  it('useLocale works without a provider (reads the store)', () => {
+  it('useLocale works on its own (reads the store)', () => {
     function Show() {
       return <span>{useLocale().locale}</span>;
     }
