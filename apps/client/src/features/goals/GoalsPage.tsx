@@ -51,7 +51,6 @@ export function GoalsPage() {
   return (
     <>
       <AnalyticsHeader
-        websiteId={id}
         title={t('nav.goals')}
         domain={website?.domain}
         extra={
@@ -93,9 +92,9 @@ export function GoalsPage() {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="glass overflow-x-auto rounded-xl">
           <table className="w-full min-w-[34rem] text-sm" aria-label={t('nav.goals')}>
-            <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-2 font-medium">{t('goals.col.name')}</th>
                 <th scope="col" className="px-4 py-2 font-medium">{t('goals.col.type')}</th>
@@ -113,7 +112,7 @@ export function GoalsPage() {
               {goals.map((g) => {
                 const s = statById.get(g.id);
                 return (
-                  <tr key={g.id}>
+                  <tr key={g.id} className="transition-colors duration-150 hover:bg-foreground/[0.03]">
                     <th scope="row" className="px-4 py-3 text-left font-medium">{g.name}</th>
                     <td className="px-4 py-3">{t(`goals.type.${g.type}` as const)}</td>
                     <td className="max-w-[14rem] truncate px-4 py-3 font-mono text-xs" title={g.pathPattern ?? g.eventName ?? ''}>

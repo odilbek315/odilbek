@@ -16,7 +16,7 @@ export function GeographyPage() {
   const q = useAnalytics<Countries>(id, 'countries', period, 100);
   return (
     <>
-      <AnalyticsHeader websiteId={id} title={t('nav.geography')} domain={website?.domain} />
+      <AnalyticsHeader title={t('nav.geography')} domain={website?.domain} />
       {q.data && !q.data.geoipEnabled ? (
         <EmptyState icon={<Globe2 aria-hidden="true" />} title={t('geo.disabledTitle')} description={t('geo.disabledBody')} />
       ) : (
