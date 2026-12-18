@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { en, type MessageKey } from './en';
+import { uz } from './uz';
+
+const placeholders = (s: string) => new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]));
+
+describe('uz dictionary', () => {
+  const keys = Object.keys(en) as MessageKey[];
+
+  it('has exactly the same keys as en', () => {
+    expect(Object.keys(uz).sort()).toEqual([...keys].sort());
+  });
+
+  it.each(keys)('%s keeps the same {placeholders}', (key) => {
+    expect(placeholders(uz[key])).toEqual(placeholders(en[key]));
+  });
+
+  it('has no empty messages', () => {
+    for (const k of keys) expect(uz[k].trim(), k).not.toBe('');
+  });
+
+  it('uses one apostrophe style (ASCII \') for o\' and g\'', () => {
+    for (const k of keys) expect(uz[k], k).not.toMatch(/[‘’ʻʼ`]/);
+  });
+
+  it('never calls the pseudonymous counting "anonim"', () => {
+    for (const k of keys) expect(uz[k].toLowerCase(), k).not.toContain('anonim');
+  });
+
+  it('keeps brand and technical identifiers untranslated', () => {
+    expect(uz['app.name']).toBe('Private Analytics');
+    expect(uz['overview.export']).toContain('CSV');
+    expect(uz['geo.disabledTitle']).toContain('GeoIP');
+    expect(uz['geo.disabledBody']).toContain('GEOIP_DB_PATH');
+    expect(uz['snippet.step2']).toContain('<head>');
+  });
+});
