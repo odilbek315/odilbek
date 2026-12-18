@@ -1,6 +1,6 @@
 import type { BreakdownRow } from '@/components/stats/BreakdownTable';
 import type { CampaignRow, Countries, NamedRow, PageRow, SourceRow } from './api';
-import { intlLocale, t } from '@/i18n';
+import { intlLocale, isMessageKey, t } from '@/i18n';
 import { formatNumber, formatPercent } from '@/lib/format';
 
 export const pageRows = (rows: PageRow[]): BreakdownRow[] =>
@@ -44,6 +44,15 @@ export const namedRows = (rows: NamedRow[], withPercent = false): BreakdownRow[]
     value: r.visitors,
     valueText: withPercent ? `${formatNumber(r.visitors)} (${formatPercent(r.percentage)})` : undefined,
   }));
+
+/** Device type ("desktop" / "mobile" / "tablet" from the server) in the active language; unknown values as-is. */
+export function deviceName(name: string): string {
+  const key = `device.${name}`;
+  return isMessageKey(key) ? t(key) : name;
+}
+
+export const deviceRows = (rows: NamedRow[], withPercent = false): BreakdownRow[] =>
+  namedRows(rows, withPercent).map((r) => (r.key ? { ...r, label: deviceName(r.key) } : r));
 
 const regionNamesByLocale = new Map<string, Intl.DisplayNames | null>();
 function regionNames(): Intl.DisplayNames | null {

@@ -7,7 +7,7 @@ import { usePeriod } from '@/lib/period';
 import { t, type MessageKey } from '@/i18n';
 import { useAnalytics, type Endpoint, type NamedRow } from './api';
 import { AnalyticsHeader } from './AnalyticsHeader';
-import { namedRows } from './rows';
+import { deviceRows, namedRows } from './rows';
 
 type Tab = 'browsers' | 'os' | 'devices';
 const ENDPOINT: Record<Tab, Endpoint> = { browsers: 'browsers', os: 'os', devices: 'devices' };
@@ -35,7 +35,7 @@ export function TechnologyPage() {
         <BreakdownTable
           label={t(COLUMN[tab])}
           valueLabel={t('table.visitors')}
-          rows={q.data && namedRows(q.data, true)}
+          rows={q.data && (tab === 'devices' ? deviceRows(q.data, true) : namedRows(q.data, true))}
           loading={q.isLoading}
           error={q.error}
           onRetry={() => void q.refetch()}

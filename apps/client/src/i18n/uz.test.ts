@@ -23,6 +23,12 @@ describe('uz dictionary', () => {
     for (const k of keys) expect(uz[k], k).not.toMatch(/[‘’ʻʼ`]/);
   });
 
+  it('keeps the privacy copy as precise as en (pseudonymous ID, raw IPs never stored)', () => {
+    expect(uz['auth.brand.benefit1.body']).toContain(
+      'Tashriflar psevdonim identifikator bilan hisoblanadi; xom IP manzillar hech qachon saqlanmaydi.',
+    );
+  });
+
   it('never calls the pseudonymous counting "anonim"', () => {
     for (const k of keys) expect(uz[k].toLowerCase(), k).not.toContain('anonim');
   });

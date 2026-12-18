@@ -54,7 +54,7 @@ describe('format (uz)', () => {
   });
   it('uses Uzbek duration units', () => {
     setLocale('uz');
-    expect(formatDuration(65)).toBe('1 daq 5 s');
+    expect(formatDuration(65)).toBe('1 daq. 5 s');
   });
   it('uses Uzbek month names in UTC', () => {
     setLocale('uz');
