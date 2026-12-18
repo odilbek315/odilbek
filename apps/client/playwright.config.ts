@@ -63,7 +63,8 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `npx vite --port ${clientPort} --strictPort`,
+      // --bypass-lock: Vite 8's command lock would abort when the user's own dev server is already running.
+      command: `npx vite --port ${clientPort} --strictPort --bypass-lock`,
       url: clientUrl,
       env: { PA_API_PROXY_TARGET: apiUrl },
       timeout: 120_000,
