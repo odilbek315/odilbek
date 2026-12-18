@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { Download } from 'lucide-react';
+import { Download, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { TrafficChart } from '@/components/charts/TrafficChart';
 import { BreakdownTable } from '@/components/stats/BreakdownTable';
 import { ErrorState } from '@/components/common/states';
 import { useWebsite } from '@/features/websites/api';
-import { usePeriod } from '@/lib/period';
+import { MAX_RANGE_DAYS, usePeriod, type Period } from '@/lib/period';
 import { t } from '@/i18n';
 import {
   analyticsKeys,
@@ -30,13 +30,29 @@ import { countryRows, namedRows, pageRows, sourceRows } from './rows';
 
 const PANEL_LIMIT = 5;
 
+const DAY_MS = 86_400_000;
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
 /**
- * The onboarding card replaces the empty dashboard when the selected period has no data AND nobody is online.
- * Both queries must have loaded; while either is pending the regular (skeleton) layout is shown.
+ * Custom period covering the site's whole life as far as the API allows: from the creation day (UTC),
+ * capped at MAX_RANGE_DAYS back from today, and never later than today.
  */
-export function shouldShowOnboarding(overview: Overview | undefined, realtime: Realtime | undefined): boolean {
-  if (!overview || !realtime) return false;
-  return overview.visitors === 0 && overview.visits === 0 && overview.pageviews === 0 && realtime.activeVisitors === 0;
+export function lifetimeRange(createdAt: string, now: Date = new Date()): Period {
+  const today = isoDay(now.getTime());
+  const earliest = isoDay(now.getTime() - (MAX_RANGE_DAYS - 1) * DAY_MS);
+  const created = isoDay(Date.parse(createdAt));
+  const from = created < earliest ? earliest : created > today ? today : created;
+  return { period: 'custom', from, to: today };
+}
+
+/**
+ * The onboarding card replaces the dashboard only for a site that has never received data (`lifetime` is the
+ * overview over `lifetimeRange`) while nobody is online. Both queries must have loaded; until then the
+ * regular (skeleton) layout is shown.
+ */
+export function shouldShowOnboarding(lifetime: Overview | undefined, realtime: Realtime | undefined): boolean {
+  if (!lifetime || !realtime) return false;
+  return lifetime.visitors === 0 && lifetime.visits === 0 && lifetime.pageviews === 0 && realtime.activeVisitors === 0;
 }
 
 function Panel({ title, to, index, children }: { title: string; to: string; index: number; children: ReactNode }) {
@@ -78,9 +94,14 @@ export function OverviewPage() {
   const countries = useAnalytics<Countries>(id, 'countries', period, PANEL_LIMIT);
   const devices = useAnalytics<NamedRow[]>(id, 'devices', period, PANEL_LIMIT);
   const browsers = useAnalytics<NamedRow[]>(id, 'browsers', period, PANEL_LIMIT);
+  // Has this site ever received data? One extra overview query over its lifetime (existing API, custom range).
+  const createdAt = website?.createdAt;
+  const lifetimePeriod = useMemo(() => (createdAt ? lifetimeRange(createdAt) : { period: 'custom' as const }), [createdAt]);
+  const lifetime = useAnalytics<Overview>(id, 'overview', lifetimePeriod, undefined, { enabled: !!createdAt });
   // Same query (and cache entry) as the top-bar badge: keeps polling while the onboarding card is up.
   const realtime = useQuery(realtimeQueryOptions(id));
-  const onboarding = shouldShowOnboarding(overview.data, realtime.data);
+  const onboarding = shouldShowOnboarding(lifetime.data, realtime.data);
+  const quietPeriod = !onboarding && !!overview.data && overview.data.pageviews === 0 && overview.data.visitors === 0;
 
   // First visit arrived while onboarding: refresh the period stats so the dashboard fills in right away.
   const wasOnboarding = useRef(false);
@@ -121,6 +142,12 @@ export function OverviewPage() {
         <OnboardingCard websiteId={id} />
       ) : (
       <div className="space-y-6">
+        {quietPeriod && (
+          <p className="glass-flat flex items-center gap-2 rounded-lg px-4 py-3 text-sm text-muted-foreground">
+            <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            {t('overview.quietPeriod')}
+          </p>
+        )}
         {overview.isError ? (
           <ErrorState title={t('analytics.error.title')} error={overview.error} onRetry={() => void overview.refetch()} />
         ) : (

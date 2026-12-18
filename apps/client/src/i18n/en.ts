@@ -250,6 +250,7 @@ export const en = {
   'overview.countries': 'Countries',
   'overview.devices': 'Devices',
   'overview.browsers': 'Browsers',
+  'overview.quietPeriod': 'No visits in this period.',
 
   'pages.tabs': 'Page views',
   'pages.top': 'Top',
