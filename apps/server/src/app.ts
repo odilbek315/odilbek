@@ -1,0 +1,48 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import pinoHttp from 'pino-http';
+import { env } from './config/env';
+import { asyncHandler } from './lib/http';
+import { logger } from './lib/logger';
+import { prisma } from './lib/prisma';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { AppError } from './lib/errors';
+
+export function createApp(): Express {
+  const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.disable('x-powered-by');
+
+  app.use(helmet());
+  app.use(pinoHttp({ logger }));
+
+  // Public tracking endpoint (Task 4) is mounted here, BEFORE the credentialed CORS
+  // and the 100kb JSON parser, because it uses its own text parser and open CORS.
+
+  app.use(
+    '/api',
+    cors({ origin: env.CLIENT_ORIGIN, credentials: true }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  app.get(
+    '/api/health',
+    asyncHandler(async (_req, res) => {
+      try {
+        await prisma.$queryRaw`SELECT 1`;
+      } catch {
+        throw new AppError(503, 'DB_UNAVAILABLE', 'Database unavailable');
+      }
+      res.json({ status: 'ok', db: 'ok' });
+    }),
+  );
+
+  // Feature routers are mounted here by later tasks.
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

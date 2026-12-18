@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  OWNER
+  VIEWER
+}
+
+enum SourceType {
+  DIRECT
+  SEARCH
+  SOCIAL
+  REFERRAL
+  CAMPAIGN
+}
+
+enum GoalType {
+  PAGEVIEW
+  EVENT
+}
+
+model User {
+  id            String          @id @default(cuid())
+  email         String          @unique
+  passwordHash  String
+  name          String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  memberships   WebsiteMember[]
+  refreshTokens RefreshToken[]
+}
+
+model Website {
+  id             String          @id @default(cuid())
+  name           String
+  domain         String
+  allowedDomains String[]
+  trackingId     String          @unique
+  timezone       String          @default("UTC")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  members        WebsiteMember[]
+  sessions       Session[]
+  events         TrackingEvent[]
+  goals          Goal[]
+  dailyStats     DailyStats[]
+}
+
+model WebsiteMember {
+  id        String     @id @default(cuid())
+  websiteId String
+  userId    String
+  role      MemberRole
+  createdAt DateTime   @default(now())
+  website   Website    @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([websiteId, userId])
+  @@index([userId])
+}
+
+model Session {
+  id             String          @id @default(cuid())
+  websiteId      String
+  visitorId      String
+  startedAt      DateTime        @default(now())
+  lastActivityAt DateTime        @default(now())
+  entryPage      String
+  exitPage       String
+  pageviewCount  Int             @default(0)
+  eventCount     Int             @default(0)
+  referrerHost   String?
+  sourceType     SourceType      @default(DIRECT)
+  sourceName     String?
+  utmSource      String?
+  utmMedium      String?
+  utmCampaign    String?
+  utmTerm        String?
+  utmContent     String?
+  browser        String
+  os             String
+  device         String
+  country        String?
+  website        Website         @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  events         TrackingEvent[]
+
+  @@index([websiteId, visitorId, lastActivityAt])
+  @@index([websiteId, startedAt])
+}
+
+model TrackingEvent {
+  id        String   @id @default(cuid())
+  websiteId String
+  sessionId String
+  visitorId String
+  name      String
+  path      String
+  props     Json?
+  createdAt DateTime @default(now())
+  website   Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, createdAt])
+  @@index([websiteId, name, createdAt])
+  @@index([sessionId])
+}
+
+model Goal {
+  id          String   @id @default(cuid())
+  websiteId   String
+  name        String
+  type        GoalType
+  pathPattern String?
+  eventName   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  website     Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@unique([websiteId, name])
+}
+
+model RefreshToken {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  familyId     String
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+}
+
+model DailyStats {
+  id        String   @id @default(cuid())
+  websiteId String
+  date      DateTime @db.Date
+  pageviews Int      @default(0)
+  visits    Int      @default(0)
+  events    Int      @default(0)
+  website   Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@unique([websiteId, date])
+}
