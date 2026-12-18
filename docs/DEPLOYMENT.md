@@ -12,15 +12,15 @@ cp .env.example apps/server/.env      # then edit (see below)
 npm run build -w @pa/tracker          # needed so /tracker.js exists
 npm run db:migrate                    # apply migrations (prisma migrate deploy)
 npm run db:seed                       # optional demo data
-npm run dev                           # server (tsx watch) + client (vite)
+npm run dev                           # server (tsx watch) + client (vite), Ctrl+C stops both
 ```
 
 | Service | URL |
 |---|---|
-| API server | `http://localhost:4100` (`PORT`, default 4100) |
-| Client (Vite) | `http://localhost:5173`, proxies `/api` and `/tracker.js` to `http://localhost:4100` |
+| API server | `http://localhost:4100` (`PORT`, default 4100); next free port if busy |
+| Client (Vite) | `http://localhost:5173` (next free port if busy), proxies `/api` and `/tracker.js` to the API |
 
-`npm run dev` runs the `dev` script of every workspace that has one (server and client). To run one: `npm run dev -w @pa/server` or `npm run dev -w @pa/client`. The tracker has no dev script; rebuild it with `npm run build -w @pa/tracker`.
+`npm run dev` runs `scripts/dev.mjs`: it builds the tracker if `packages/tracker/dist/tracker.js` is missing, finds a free API port (starting at `PORT` from `apps/server/.env`) and a free client port (starting at 5173) by binding them, starts both with consistent `PORT`, `PUBLIC_URL`, `CLIENT_ORIGIN` and proxy target, prefixes output with `[server]` / `[client]`, and prints the real URLs plus a note when a port fell back. Ctrl+C (or either process exiting) stops both; only the processes it started are killed. To run one alone: `npm run dev -w @pa/server` or `npm run dev -w @pa/client`. The tracker has no dev script; rebuild it with `npm run build -w @pa/tracker`.
 
 Demo login after `db:seed`: `demo@example.com` / `demo12345` (demo data only; never seed a production database).
 
@@ -51,7 +51,7 @@ Root scripts (`package.json`):
 
 | Command | Effect |
 |---|---|
-| `npm run dev` | dev servers of all workspaces that define `dev` |
+| `npm run dev` | API server + client via `scripts/dev.mjs` (auto port fallback) |
 | `npm run build` | builds tracker, then every workspace with a `build` script |
 | `npm test` | tests of all workspaces (root `pretest` builds the tracker first) |
 | `npm run typecheck` | `tsc --noEmit` in each workspace |

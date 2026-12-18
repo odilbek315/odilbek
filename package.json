@@ -7,16 +7,17 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
+    "dev": "node scripts/dev.mjs",
     "build": "npm run build -w @pa/tracker && npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test:scripts && npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspaces --if-present",
     "db:migrate": "npm run db:migrate -w @pa/server",
     "db:migrate:dev": "npm run db:migrate:dev -w @pa/server",
     "db:seed": "npm run db:seed -w @pa/server",
     "db:cleanup": "npm run db:cleanup -w @pa/server",
-    "pretest": "npm run build -w @pa/tracker"
+    "pretest": "npm run build -w @pa/tracker",
+    "test:scripts": "node --test scripts/lib/ports.test.mjs"
   },
   "overrides": {
     "react": "18.3.1",

@@ -77,7 +77,11 @@ npm run db:seed        # optional
 npm run dev
 ```
 
-This runs the `dev` script of every workspace that has one: the API server (`tsx watch`) on `http://localhost:4100` and the Vite client on `http://localhost:5173`, which proxies `/api` and `/tracker.js` to the server. The tracker is a build-only package; `npm run build` (or `npm run build -w @pa/tracker`) must have been run once so that `/tracker.js` exists. Open `http://localhost:5173`.
+`npm run dev` (`scripts/dev.mjs`) starts both processes together: the API server (`npm run dev -w @pa/server`, `tsx watch`) and the Vite client (`npm run dev -w @pa/client`). Output is prefixed `[server]` and `[client]`. It also builds the tracker first if `packages/tracker/dist/tracker.js` is missing, so `/tracker.js` works.
+
+Ports: the API starts at `PORT` from `apps/server/.env` (or the `PORT` environment variable; default 4100) and the client at 5173. If a port is busy, the next free one is used automatically and a note is printed. The script then passes matching `PORT`, `PUBLIC_URL`, `CLIENT_ORIGIN` (CORS) and the Vite proxy target to the children, so everything stays consistent. A banner prints the real URLs; open the `Client` URL (normally `http://localhost:5173`).
+
+Stop with Ctrl+C: both processes are stopped. If either one exits, the other is stopped too. Other processes using those ports are never touched.
 
 ## Environment variables
 
