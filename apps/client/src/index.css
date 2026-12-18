@@ -9,7 +9,8 @@
 @layer base {
   :root {
     color-scheme: light;
-    --background: 210 40% 98%;
+    /* Slightly tinted and darker than the glass so the frosted panels read as raised. */
+    --background: 220 33% 94%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
@@ -20,34 +21,43 @@
     --secondary: 214 40% 94%;
     --secondary-foreground: 222 47% 15%;
     --muted: 215 50% 94%;
-    --muted-foreground: 215 19% 35%;
+    --muted-foreground: 215 25% 32%;
     --accent: 214 100% 95%;
     --accent-foreground: 226 71% 38%;
-    --destructive: 0 72% 51%;
+    --destructive: 0 72% 44%;
     --destructive-foreground: 0 0% 100%;
     --success: 152 76% 30%;
     --border: 214 32% 88%;
-    --input: 215 20% 72%;
+    /* >= 3:1 against glass and input surfaces (non-text contrast). */
+    --input: 215 16% 50%;
     --ring: 221 83% 53%;
     --radius: 0.75rem;
     --chart-1: 221 83% 53%;
     --chart-2: 262 83% 58%;
     --chart-grid: 214 32% 88%;
 
-    /* Glass surfaces: opaque enough that body text keeps >= 4.5:1 over the mesh in both themes. */
+    /*
+     * Glass surfaces: opaque enough that text keeps >= 4.5:1 over the strongest mesh point.
+     * Light, worst case (computed): foreground 15.5:1, muted 7.3:1, primary links 4.5:1, input border 3.7:1.
+     */
     --glass-bg: 0 0% 100%;
     --glass-alpha: 0.72;
-    --glass-alpha-strong: 0.88;
-    --glass-border: 214 40% 85% / 0.75;
-    --glass-highlight: 0 0% 100% / 0.75;
+    --glass-alpha-strong: 0.9;
+    --glass-border: 220 30% 76% / 0.85;
+    --glass-highlight: 0 0% 100% / 0.95;
+    --glass-ring: 0 0% 100% / 0.5;
     --glass-blur: 16px;
     --glass-shadow: 0 1px 2px hsl(222 47% 11% / 0.04), 0 8px 24px -8px hsl(222 60% 30% / 0.12);
     --glass-shadow-lg: 0 2px 4px hsl(222 47% 11% / 0.05), 0 20px 48px -12px hsl(222 60% 30% / 0.22);
 
     /* Static gradient mesh behind the app (no animation). */
-    --mesh-1: 221 83% 60% / 0.2;
-    --mesh-2: 243 75% 65% / 0.16;
-    --mesh-3: 262 83% 65% / 0.13;
+    --mesh-1: 221 83% 60% / 0.32;
+    --mesh-2: 243 75% 65% / 0.28;
+    --mesh-3: 262 83% 65% / 0.24;
+
+    --scrim: 222 47% 6% / 0.5;
+    /* Opaque-ish surface for small floating layers inside glass (chart tooltip): no nested blur. */
+    --tooltip-bg: 0 0% 100% / 0.96;
   }
   .dark {
     color-scheme: dark;
@@ -69,7 +79,8 @@
     --destructive-foreground: 0 0% 6%;
     --success: 152 60% 55%;
     --border: 222 25% 20%;
-    --input: 222 20% 34%;
+    /* Dark, worst case (computed): foreground 15.6:1, muted 8.3:1, input border 3.4:1. */
+    --input: 222 15% 46%;
     --ring: 213 94% 68%;
     --chart-1: 213 94% 68%;
     --chart-2: 263 90% 76%;
@@ -80,12 +91,16 @@
     --glass-alpha-strong: 0.9;
     --glass-border: 0 0% 100% / 0.09;
     --glass-highlight: 0 0% 100% / 0.05;
+    --glass-ring: 0 0% 100% / 0.02;
     --glass-shadow: 0 1px 2px hsl(0 0% 0% / 0.3), 0 10px 30px -10px hsl(0 0% 0% / 0.55);
     --glass-shadow-lg: 0 2px 4px hsl(0 0% 0% / 0.35), 0 24px 56px -12px hsl(0 0% 0% / 0.65);
 
-    --mesh-1: 221 83% 53% / 0.22;
-    --mesh-2: 243 75% 59% / 0.2;
-    --mesh-3: 270 70% 50% / 0.16;
+    --mesh-1: 221 83% 53% / 0.24;
+    --mesh-2: 243 75% 59% / 0.22;
+    --mesh-3: 270 70% 50% / 0.18;
+
+    --scrim: 224 60% 2% / 0.6;
+    --tooltip-bg: 223 40% 12% / 0.97;
   }
   * {
     @apply border-border;
@@ -131,7 +146,11 @@
   .glass {
     background-color: hsl(var(--glass-bg) / var(--glass-alpha));
     border: 1px solid hsl(var(--glass-border));
-    box-shadow: inset 0 1px 0 hsl(var(--glass-highlight)), var(--glass-shadow);
+    /* Crisp edge: darker outer border + a 1px inner white ring, brightest along the top. */
+    box-shadow:
+      inset 0 1px 0 hsl(var(--glass-highlight)),
+      inset 0 0 0 1px hsl(var(--glass-ring)),
+      var(--glass-shadow);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
     backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   }
@@ -148,10 +167,14 @@
     background-color: hsl(var(--glass-bg) / 0.55);
     border: 1px solid hsl(var(--glass-border));
   }
+  /* Dimmed backdrop behind dialogs and the drawer (no blur: the panel on top already blurs). */
   .scrim {
-    background-color: hsl(222 47% 6% / 0.5);
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
+    background-color: hsl(var(--scrim));
+  }
+  .tooltip-surface {
+    background-color: hsl(var(--tooltip-bg));
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: var(--glass-shadow-lg);
   }
 
   /* Staggered entrance: set --i on each item. */
@@ -186,9 +209,6 @@
   .glass,
   .glass-strong {
     background-color: hsl(var(--glass-bg));
-  }
-  .scrim {
-    background-color: hsl(222 47% 6% / 0.65);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
