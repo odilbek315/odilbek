@@ -13,9 +13,16 @@ import { createAuthRateLimit, createTrackRateLimit } from './middleware/rateLimi
 import { createTrackerFileHandler, createTrackRouter } from './modules/tracking/tracking.routes';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createUsersRouter } from './modules/users/users.routes';
+import { createAnalyticsRouter } from './modules/analytics/analytics.routes';
+import { createDashboardRouter } from './modules/dashboard/dashboard.routes';
+import { createReportsRouter } from './modules/reports/reports.routes';
+import { authenticate } from './middleware/authenticate';
+import { requireWebsiteRole } from './middleware/requireWebsiteRole';
 import { createWebsitesRouter } from './modules/websites/websites.routes';
 
 export interface AppOptions {
+  /** Clock used by analytics/dashboard routes (tests inject a fixed time). */
+  clock?: () => Date;
   /** Max login/register/refresh requests per minute per IP (default 10). Tests raise it. */
   authRateLimitMax?: number;
   /** Max /api/track requests per minute per IP (default 60). */
@@ -56,7 +63,12 @@ export function createApp(options: AppOptions = {}): Express {
   // Limiter state is per app instance so tests stay deterministic.
   app.use('/api/auth', createAuthRouter(createAuthRateLimit(options.authRateLimitMax)));
   app.use('/api/users', createUsersRouter());
+  const clock = options.clock ?? (() => new Date());
+  const viewer = [authenticate, requireWebsiteRole('VIEWER')];
+  app.use('/api/websites/:websiteId/analytics', ...viewer, createAnalyticsRouter(clock));
+  app.use('/api/websites/:websiteId/reports', ...viewer, createReportsRouter(clock));
   app.use('/api/websites', createWebsitesRouter());
+  app.use('/api/dashboard', createDashboardRouter(clock));
 
   // Further feature routers are mounted here by later tasks.
 
