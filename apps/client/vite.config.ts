@@ -1,7 +1,11 @@
 /// <reference types="vitest/config" />
 import path from 'node:path';
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+
+// API the dev server proxies to (the E2E suite points it at its own API port).
+const apiTarget = process.env.PA_API_PROXY_TARGET ?? 'http://localhost:4100';
 
 export default defineConfig({
   plugins: [react()],
@@ -9,8 +13,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:4100',
-      '/tracker.js': 'http://localhost:4100',
+      '/api': apiTarget,
+      '/tracker.js': apiTarget,
     },
   },
   test: {
@@ -18,5 +22,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Playwright specs live in e2e/ and run with `npm run test:e2e`, not vitest.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 });

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E2E Test Shop</title>
+    <!-- PA_SNIPPET -->
+  </head>
+  <body>
+    <h1 id="title">Home</h1>
+    <!-- Client-side (SPA) navigation: the tracker hooks history.pushState. -->
+    <button id="nav-docs" type="button">Go to docs</button>
+    <!-- Custom event through the tracker's public API. -->
+    <button id="signup" type="button">Sign up</button>
+    <script>
+      document.getElementById('nav-docs').addEventListener('click', function () {
+        history.pushState({}, '', '/docs/getting-started');
+        document.getElementById('title').textContent = 'Getting started';
+      });
+      document.getElementById('signup').addEventListener('click', function () {
+        window.pa('signup', { props: { plan: 'pro' } });
+      });
+    </script>
+  </body>
+</html>
