@@ -1,13 +1,11 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/common/states';
-import { cn } from '@/lib/utils';
-import { formatNumber } from '@/lib/format';
+import { formatCompact, formatNumber } from '@/lib/format';
+import type { ChartMetric } from '@/components/stats/StatCards';
 import type { Timeseries } from '@/features/analytics/api';
-import { t } from '@/i18n';
-
-type Metric = 'visitors' | 'pageviews';
+import { t, type MessageKey } from '@/i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -26,15 +24,47 @@ function fullBucket(iso: string, interval: 'hour' | 'day'): string {
 
 interface Props {
   data?: Timeseries;
+  /** Metric to plot; picked via the selectable stat cards. */
+  metric?: ChartMetric;
   loading?: boolean;
   error?: unknown;
   onRetry?: () => void;
 }
 
-export function TrafficChart({ data, loading, error, onRetry }: Props) {
-  const [metric, setMetric] = useState<Metric>('visitors');
+const METRIC_LABEL: Record<ChartMetric, MessageKey> = {
+  visitors: 'stats.visitors',
+  visits: 'stats.visits',
+  pageviews: 'stats.pageviews',
+};
+
+interface TooltipProps {
+  active?: boolean;
+  label?: string | number;
+  payload?: { value?: number | string }[];
+  interval: 'hour' | 'day';
+  metricLabel: string;
+}
+
+/** Glass tooltip (rendered by Recharts; the chart itself is aria-hidden, the sr-only summary carries the data). */
+function GlassTooltip({ active, label, payload, interval, metricLabel }: TooltipProps) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="glass-strong rounded-lg px-3 py-2 text-sm">
+      <p className="text-xs font-medium text-muted-foreground">{fullBucket(String(label), interval)}</p>
+      <p className="mt-0.5 flex items-center gap-2 font-semibold">
+        <span className="h-2 w-2 rounded-full bg-chart-1" aria-hidden="true" />
+        <span className="tabular-nums">{formatNumber(Number(payload[0].value ?? 0))}</span>
+        <span className="font-normal text-muted-foreground">{metricLabel}</span>
+      </p>
+    </div>
+  );
+}
+
+export function TrafficChart({ data, metric = 'visitors', loading, error, onRetry }: Props) {
   const titleId = useId();
-  const metricLabel = metric === 'visitors' ? t('stats.visitors') : t('stats.pageviews');
+  const gradientId = `${titleId.replace(/:/g, '')}-fill`;
+  const metricLabel = t(METRIC_LABEL[metric]);
+  const interval = data?.interval ?? 'day';
 
   const summary = useMemo(() => {
     if (!data || data.points.length === 0) return t('chart.summaryEmpty');
@@ -53,89 +83,71 @@ export function TrafficChart({ data, loading, error, onRetry }: Props) {
     });
   }, [data, metric, metricLabel]);
 
-  const color = metric === 'visitors' ? 'hsl(var(--chart-1))' : 'hsl(var(--chart-2))';
+  const color = 'hsl(var(--chart-1))';
 
   return (
-    <section aria-labelledby={titleId} className="rounded-lg border bg-card p-4 text-card-foreground">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <section aria-labelledby={titleId} className="glass animate-enter rounded-xl p-4 text-card-foreground sm:p-5" style={{ ['--i' as string]: 2 }}>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={titleId} className="text-base font-semibold">
           {t('chart.title')}
+          <span className="ml-2 text-sm font-medium text-muted-foreground">{metricLabel}</span>
         </h2>
-        <div role="group" aria-label={t('chart.metric')} className="inline-flex rounded-md border p-0.5">
-          {(['visitors', 'pageviews'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={metric === m}
-              onClick={() => setMetric(m)}
-              className={cn(
-                'rounded px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                metric === m ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {m === 'visitors' ? t('stats.visitors') : t('stats.pageviews')}
-            </button>
-          ))}
-        </div>
+        {data?.interval === 'hour' && (
+          <p aria-hidden="true" className="text-xs text-muted-foreground">
+            {t('chart.utcNote')}
+          </p>
+        )}
       </div>
 
       {loading ? (
-        <Skeleton className="h-64 w-full" aria-label={t('common.loading')} />
+        <Skeleton className="h-64 w-full rounded-lg" aria-label={t('common.loading')} />
       ) : error ? (
         <ErrorState title={t('analytics.error.title')} error={error} onRetry={onRetry} />
       ) : (
         <>
-          <p className="sr-only">{summary}</p>
-          {data?.interval === 'hour' && (
-            <p aria-hidden="true" className="mb-1 text-xs text-muted-foreground">
-              {t('chart.utcNote')}
-            </p>
-          )}
-          <div className="h-64 w-full" aria-hidden="true">
+          <p className="sr-only" aria-live="polite">
+            {summary}
+          </p>
+          <div className="h-64 w-full sm:h-72" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.points ?? []} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <defs>
-                  <linearGradient id={`${titleId}-fill`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-                    <stop offset="100%" stopColor={color} stopOpacity={0.02} />
+                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={color} stopOpacity={0.38} />
+                    <stop offset="70%" stopColor={color} stopOpacity={0.08} />
+                    <stop offset="100%" stopColor={color} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid vertical={false} stroke="hsl(var(--chart-grid))" />
+                <CartesianGrid vertical={false} stroke="hsl(var(--chart-grid))" strokeDasharray="4 4" />
                 <XAxis
                   dataKey="date"
-                  tickFormatter={(v: string) => formatBucket(v, data?.interval ?? 'day')}
+                  tickFormatter={(v: string) => formatBucket(v, interval)}
                   tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                   tickLine={false}
-                  axisLine={{ stroke: 'hsl(var(--chart-grid))' }}
+                  axisLine={false}
                   minTickGap={24}
+                  dy={6}
                 />
                 <YAxis
                   allowDecimals={false}
-                  width={40}
+                  width={44}
                   tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                  tickFormatter={(v: number) => formatCompact(v)}
                   tickLine={false}
                   axisLine={false}
                 />
                 <Tooltip
-                  cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeDasharray: '3 3' }}
-                  contentStyle={{
-                    background: 'hsl(var(--popover))',
-                    color: 'hsl(var(--popover-foreground))',
-                    border: '1px solid hsl(var(--border))',
-                    borderRadius: 8,
-                    fontSize: 13,
-                  }}
-                  labelFormatter={(v) => fullBucket(String(v), data?.interval ?? 'day')}
-                  formatter={(v) => [formatNumber(Number(v)), metricLabel]}
+                  cursor={{ stroke: 'hsl(var(--primary) / 0.5)', strokeDasharray: '3 3' }}
+                  content={<GlassTooltip interval={interval} metricLabel={metricLabel} />}
                 />
                 <Area
                   type="monotone"
                   dataKey={metric}
                   stroke={color}
-                  strokeWidth={2}
-                  fill={`url(#${titleId}-fill)`}
+                  strokeWidth={2.5}
+                  fill={`url(#${gradientId})`}
                   dot={false}
-                  activeDot={{ r: 4 }}
+                  activeDot={{ r: 5, strokeWidth: 2, stroke: 'hsl(var(--background))', fill: color }}
                   isAnimationActive={false}
                 />
               </AreaChart>
