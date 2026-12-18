@@ -5,7 +5,7 @@ import { z } from 'zod';
 // Load apps/server/.env without overriding variables already set (tests/CI).
 loadDotenv({ path: path.resolve(__dirname, '../../.env') });
 
-const schema = z.object({
+const baseSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4100),
   DATABASE_URL: z.string().min(1),
@@ -17,12 +17,13 @@ const schema = z.object({
   TRUST_PROXY: z
     .string()
     .default('false')
-    .transform((v): boolean | number => {
+    .transform((v, ctx): boolean | number => {
       if (v === 'true') return true;
       if (v === 'false' || v === '') return false;
       const n = Number(v);
       if (Number.isInteger(n) && n >= 0) return n;
-      throw new Error('TRUST_PROXY must be true, false or a non-negative integer');
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'must be true, false or a non-negative integer' });
+      return z.NEVER;
     }),
   RETENTION_DAYS: z.coerce.number().int().min(1).default(395),
   GEOIP_DB_PATH: z
@@ -35,6 +36,19 @@ const schema = z.object({
     .optional()
     .transform((v) => (v && v.trim() !== '' ? v : undefined)),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+});
+
+// The shipped example files use these markers; a production server must never run with them, since a
+// known JWT secret lets anyone mint access tokens for any user.
+const PLACEHOLDER = /change[-_ ]?me/i;
+
+const schema = baseSchema.superRefine((v, ctx) => {
+  if (v.NODE_ENV !== 'production') return;
+  for (const key of ['JWT_ACCESS_SECRET', 'VISITOR_HASH_SECRET'] as const) {
+    if (PLACEHOLDER.test(v[key])) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: 'still the example placeholder; generate a random secret' });
+    }
+  }
 });
 
 export type Env = z.infer<typeof schema>;

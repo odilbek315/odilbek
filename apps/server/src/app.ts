@@ -10,7 +10,7 @@ import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { AppError } from './lib/errors';
-import { createAuthRateLimit, createTrackRateLimit } from './middleware/rateLimits';
+import { createApiRateLimit, createAuthRateLimit, createPasswordRateLimit, createTrackRateLimit } from './middleware/rateLimits';
 import { createTrackerFileHandler, createTrackRouter } from './modules/tracking/tracking.routes';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createUsersRouter } from './modules/users/users.routes';
@@ -28,6 +28,10 @@ export interface AppOptions {
   authRateLimitMax?: number;
   /** Max /api/track requests per minute per IP (default 60). */
   trackRateLimitMax?: number;
+  /** Max password-verifying requests (change password, delete account) per minute per IP (default 10). */
+  passwordRateLimitMax?: number;
+  /** Max requests per minute per IP across the JSON API, excluding /api/track (default 600). */
+  apiRateLimitMax?: number;
   /** Logger for pino-http (tests inject a capturing one). */
   logger?: Logger;
 }
@@ -60,6 +64,7 @@ export function createApp(options: AppOptions = {}): Express {
     '/api',
     cors({ origin: env.CLIENT_ORIGIN, credentials: true }),
   );
+  app.use('/api', createApiRateLimit(options.apiRateLimitMax));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -77,7 +82,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   // Limiter state is per app instance so tests stay deterministic.
   app.use('/api/auth', createAuthRouter(createAuthRateLimit(options.authRateLimitMax)));
-  app.use('/api/users', createUsersRouter());
+  app.use('/api/users', createUsersRouter(createPasswordRateLimit(options.passwordRateLimitMax)));
   const clock = options.clock ?? (() => new Date());
   const viewer = [authenticate, requireWebsiteRole('VIEWER')];
   app.use('/api/websites/:websiteId/analytics', ...viewer, createAnalyticsRouter(clock));

@@ -101,8 +101,11 @@ describe('websites CRUD', () => {
     const ok = await request(app)
       .patch(`/api/websites/${site.id}`)
       .set(auth(owner.token))
-      .send({ name: 'Renamed', domain: 'New.com', allowedDomains: ['a.org', 'new.com'], trackingId: 'pa_hacked' });
+      .send({ name: 'Renamed', domain: 'New.com', allowedDomains: ['a.org', 'new.com'] });
     expect(ok.status).toBe(200);
+    // unknown fields (e.g. trackingId) are rejected by the strict schema
+    const hacked = await request(app).patch(`/api/websites/${site.id}`).set(auth(owner.token)).send({ name: 'x', trackingId: 'pa_hacked' });
+    expect(hacked.status).toBe(400);
     expect(ok.body.data).toMatchObject({ name: 'Renamed', domain: 'new.com', allowedDomains: ['a.org'], trackingId: site.trackingId });
     expect((await request(app).patch(`/api/websites/${site.id}`).set(auth(viewer.token)).send({ name: 'x' })).status).toBe(403);
     expect((await request(app).patch(`/api/websites/${site.id}`).set(auth(stranger.token)).send({ name: 'x' })).status).toBe(404);

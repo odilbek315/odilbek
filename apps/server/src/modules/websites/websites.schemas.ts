@@ -12,6 +12,7 @@ export const createWebsiteBody = z.object({
 
 export const updateWebsiteBody = z
   .object({ name: nameSchema.optional(), domain: domainSchema.optional(), allowedDomains: allowedDomainsSchema.optional() })
+  .strict()
   .refine((v) => v.name !== undefined || v.domain !== undefined || v.allowedDomains !== undefined, {
     message: 'Provide at least one field',
   });

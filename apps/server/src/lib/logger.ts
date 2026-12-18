@@ -11,6 +11,8 @@ const REDACT = [
   'req.headers["x-real-ip"]',
   'req.headers["cf-connecting-ip"]',
   'req.headers.forwarded',
+  // page URL of the visitor (beacons) or dashboard; query strings may carry personal data
+  'req.headers.referer',
   'req.remoteAddress',
   'req.remotePort',
 ];

@@ -15,6 +15,10 @@ function limiter(max: number): RequestHandler {
 /** Each call creates an independent in-memory counter (one per app instance). */
 export const createAuthRateLimit = (max = 10): RequestHandler => limiter(max);
 export const createTrackRateLimit = (max = 60): RequestHandler => limiter(max);
+/** Endpoints that verify the current password (change password, delete account): 10/min/IP. */
+export const createPasswordRateLimit = (max = 10): RequestHandler => limiter(max);
+/** Coarse per-IP ceiling for the whole JSON API (dashboard polling stays far below it). */
+export const createApiRateLimit = (max = 600): RequestHandler => limiter(max);
 
 /** Default instances: authRateLimit (10/min/IP) for login/register/refresh, trackRateLimit (60/min/IP) for Task 4. */
 export const authRateLimit: RequestHandler = createAuthRateLimit();
