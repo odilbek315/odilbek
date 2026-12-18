@@ -31,22 +31,24 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorized = handler;
 }
 
-/** Refreshes the access token. Concurrent callers share one request. Resolves null on failure. */
+/**
+ * Refreshes the access token. Concurrent callers share one request.
+ * Resolves null when the session is definitively gone (401/403 from refresh);
+ * rejects (token kept) on transient failures such as 5xx or network errors.
+ */
 export function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
         const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
-        if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
           accessToken = null;
           return null;
         }
+        if (!res.ok) throw await parseError(res);
         const body = (await res.json()) as { data?: { accessToken?: string } };
         accessToken = body.data?.accessToken ?? null;
         return accessToken;
-      } catch {
-        accessToken = null;
-        return null;
       } finally {
         refreshPromise = null;
       }
@@ -87,15 +89,16 @@ const NO_REFRESH = /^\/api\/auth\/(login|register|refresh|logout)/;
 export async function apiFetch<T = void>(path: string, init: ApiInit = {}): Promise<T> {
   let res = await send(path, init);
   if (res.status === 401 && !NO_REFRESH.test(path)) {
+    const firstError = await parseError(res);
+    // Domain 401s (e.g. wrong current password) are not an expired session.
+    if (firstError.code === 'INVALID_CREDENTIALS') throw firstError;
+    // Rejects on transient refresh failures (5xx/network); the session is left untouched.
     const token = await refreshAccessToken();
-    if (token) {
-      res = await send(path, init);
-    }
-    if (!token || res.status === 401) {
-      accessToken = null;
+    if (!token) {
       onUnauthorized?.();
-      throw await parseError(res);
+      throw firstError;
     }
+    res = await send(path, init);
   }
   if (!res.ok) throw await parseError(res);
   if (res.status === 204) return undefined as T;

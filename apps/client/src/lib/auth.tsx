@@ -39,14 +39,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(null);
     setUserState(null);
     setStatus('unauthenticated');
-    queryClient.clear();
+    // Cancel first so in-flight requests of the old user cannot repopulate the cache.
+    void queryClient.cancelQueries().finally(() => queryClient.clear());
   }, [queryClient]);
 
   // Boot: try to restore the session from the refresh cookie.
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const token = await refreshAccessToken();
+      let token: string | null = null;
+      try {
+        token = await refreshAccessToken();
+      } catch {
+        // Transient failure (5xx/network): treat as logged out locally; the refresh cookie is untouched,
+        // so a reload restores the session once the server is back.
+      }
       if (cancelled) return;
       if (!token) {
         setStatus('unauthenticated');

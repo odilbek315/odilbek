@@ -1,4 +1,5 @@
-import { Outlet, useParams } from 'react-router-dom';
+import { Link, Outlet, useParams } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import { ErrorState } from '@/components/common/states';
@@ -23,7 +24,20 @@ export function WebsiteGuard() {
   }
   if (isError || !data) {
     const notFound = error instanceof ApiError && error.status === 404;
-    return <ErrorState title={notFound ? t('common.error.notFound') : t('settings.error.title')} error={error} onRetry={notFound ? undefined : () => void refetch()} />;
+    return (
+      <div className="space-y-4">
+        <ErrorState
+          title={notFound ? t('common.error.notFound') : t('settings.error.title')}
+          error={error}
+          onRetry={notFound ? undefined : () => void refetch()}
+        />
+        <div className="text-center">
+          <Button asChild variant="outline">
+            <Link to="/websites">{t('websites.backToList')}</Link>
+          </Button>
+        </div>
+      </div>
+    );
   }
   return <Outlet />;
 }

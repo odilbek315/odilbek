@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, getAccessToken, setAccessToken, setUnauthorizedHandler } from './api';
+import { ApiError, apiFetch, getAccessToken, refreshAccessToken, setAccessToken, setUnauthorizedHandler } from './api';
 
 function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -67,7 +67,52 @@ describe('apiFetch', () => {
     expect(refreshCalls).toBe(1);
   });
 
-  it('does not loop: second 401 after refresh throws and calls the unauthorized handler', async () => {
+  it('does not refresh or log out on a domain 401 (INVALID_CREDENTIALS)', async () => {
+    setAccessToken('tok');
+    const onUnauth = vi.fn();
+    setUnauthorizedHandler(onUnauth);
+    fetchMock.mockResolvedValueOnce(json(401, { error: { code: 'INVALID_CREDENTIALS', message: 'Wrong password' } }));
+    await expect(apiFetch('/api/users/me/password', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onUnauth).not.toHaveBeenCalled();
+    expect(getAccessToken()).toBe('tok');
+  });
+
+  it('keeps the session when refresh fails transiently (5xx)', async () => {
+    setAccessToken('tok');
+    const onUnauth = vi.fn();
+    setUnauthorizedHandler(onUnauth);
+    fetchMock
+      .mockResolvedValueOnce(json(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } }))
+      .mockResolvedValueOnce(json(503, { error: { code: 'UNAVAILABLE', message: 'down' } }));
+    await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 503 });
+    expect(onUnauth).not.toHaveBeenCalled();
+    expect(getAccessToken()).toBe('tok');
+  });
+
+  it('keeps the session when refresh hits a network error', async () => {
+    setAccessToken('tok');
+    const onUnauth = vi.fn();
+    setUnauthorizedHandler(onUnauth);
+    fetchMock
+      .mockResolvedValueOnce(json(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(apiFetch('/api/x')).rejects.toBeInstanceOf(TypeError);
+    expect(onUnauth).not.toHaveBeenCalled();
+    expect(getAccessToken()).toBe('tok');
+  });
+
+  it('refreshAccessToken resolves null on 401 and rejects on 500', async () => {
+    fetchMock.mockResolvedValueOnce(json(401, { error: { code: 'UNAUTHENTICATED', message: 'no' } }));
+    await expect(refreshAccessToken()).resolves.toBeNull();
+    fetchMock.mockResolvedValueOnce(json(500, { error: { code: 'INTERNAL', message: 'boom' } }));
+    await expect(refreshAccessToken()).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('does not loop: a second 401 after a successful refresh throws without logging out', async () => {
     const onUnauth = vi.fn();
     setUnauthorizedHandler(onUnauth);
     fetchMock
@@ -76,7 +121,7 @@ describe('apiFetch', () => {
       .mockResolvedValueOnce(json(401, { error: { code: 'UNAUTHENTICATED', message: 'still no' } }));
     await expect(apiFetch('/api/x')).rejects.toMatchObject({ status: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(onUnauth).toHaveBeenCalled();
+    expect(onUnauth).not.toHaveBeenCalled();
   });
 
   it('throws 401 and clears the token when refresh fails', async () => {

@@ -101,6 +101,7 @@ export const en = {
   'websites.role.OWNER': 'Owner',
   'websites.role.VIEWER': 'Viewer',
   'websites.open': 'Open',
+  'websites.backToList': 'Back to websites',
 
   'websites.new.title': 'Add a website',
   'websites.new.subtitle': 'Tell us which site you want to measure.',
