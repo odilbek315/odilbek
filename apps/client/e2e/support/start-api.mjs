@@ -27,6 +27,7 @@ function databaseUrl() {
 }
 
 const port = process.env.E2E_API_PORT ?? '4100';
+const clientUrl = `http://localhost:${process.env.E2E_CLIENT_PORT ?? '5173'}`;
 const env = {
   ...process.env,
   NODE_ENV: 'production', // exercise production cookie flags + error handling
@@ -34,10 +35,10 @@ const env = {
   DATABASE_URL: databaseUrl(),
   JWT_ACCESS_SECRET: randomBytes(32).toString('hex'),
   VISITOR_HASH_SECRET: randomBytes(32).toString('hex'),
-  CLIENT_ORIGIN: 'http://localhost:5173',
+  CLIENT_ORIGIN: clientUrl,
   // Snippet points at the Vite dev server, which proxies /tracker.js and /api to this API: the same
   // single-origin layout as production behind Nginx. The test site on :5180 is a different origin.
-  PUBLIC_URL: 'http://localhost:5173',
+  PUBLIC_URL: clientUrl,
   TRUST_PROXY: 'false',
   LOG_LEVEL: 'warn',
   GEOIP_DB_PATH: '',
