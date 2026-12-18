@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+.env
+.env.*
+!.env.docker.example
+.git
+.gitignore
+.superpowers
+.claude
+coverage
+playwright-report
+test-results
+*.log
+*.tsbuildinfo
+docs
