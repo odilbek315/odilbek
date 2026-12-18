@@ -29,6 +29,11 @@ const schema = z.object({
     .string()
     .optional()
     .transform((v) => (v && v.trim() !== '' ? v : undefined)),
+  // Override location of the built tracker bundle (default: packages/tracker/dist/tracker.js)
+  TRACKER_PATH: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== '' ? v : undefined)),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 

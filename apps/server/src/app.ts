@@ -9,7 +9,8 @@ import { logger } from './lib/logger';
 import { prisma } from './lib/prisma';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { AppError } from './lib/errors';
-import { createAuthRateLimit } from './middleware/rateLimits';
+import { createAuthRateLimit, createTrackRateLimit } from './middleware/rateLimits';
+import { createTrackerFileHandler, createTrackRouter } from './modules/tracking/tracking.routes';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createUsersRouter } from './modules/users/users.routes';
 import { createWebsitesRouter } from './modules/websites/websites.routes';
@@ -17,6 +18,8 @@ import { createWebsitesRouter } from './modules/websites/websites.routes';
 export interface AppOptions {
   /** Max login/register/refresh requests per minute per IP (default 10). Tests raise it. */
   authRateLimitMax?: number;
+  /** Max /api/track requests per minute per IP (default 60). */
+  trackRateLimitMax?: number;
 }
 
 export function createApp(options: AppOptions = {}): Express {
@@ -27,8 +30,9 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(helmet());
   app.use(pinoHttp({ logger }));
 
-  // Public tracking endpoint (Task 4) is mounted here, BEFORE the credentialed CORS
-  // and the 100kb JSON parser, because it uses its own text parser and open CORS.
+  // Public endpoints: own text parser and open CORS, so they sit before the credentialed CORS + JSON parser.
+  app.use('/api/track', createTrackRouter(createTrackRateLimit(options.trackRateLimitMax)));
+  app.get('/tracker.js', createTrackerFileHandler());
 
   app.use(
     '/api',
