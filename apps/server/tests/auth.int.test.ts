@@ -128,6 +128,29 @@ describe('refresh and logout', () => {
     expect(afterReuse.status).toBe(401);
   });
 
+  it('expired refresh token is 401 and the cookie is cleared', async () => {
+    const reg = await request(app).post('/api/auth/register').send(creds);
+    const c1 = pair(cookieOf(reg));
+    await prisma.refreshToken.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+    const res = await request(app).post('/api/auth/refresh').set('Cookie', c1);
+    expect(res.status).toBe(401);
+    expect(cookieOf(res)).toMatch(/pa_rt=;/);
+  });
+
+  it('concurrent refreshes with the same token: one wins, the other 401s and the family is revoked', async () => {
+    const reg = await request(app).post('/api/auth/register').send(creds);
+    const c1 = pair(cookieOf(reg));
+    const [a, b] = await Promise.all([
+      request(app).post('/api/auth/refresh').set('Cookie', c1),
+      request(app).post('/api/auth/refresh').set('Cookie', c1),
+    ]);
+    const statuses = [a.status, b.status].sort();
+    expect(statuses).toEqual([200, 401]);
+    const winner = a.status === 200 ? a : b;
+    const after = await request(app).post('/api/auth/refresh').set('Cookie', pair(cookieOf(winner)));
+    expect(after.status).toBe(401);
+  });
+
   it('refresh without cookie is 401', async () => {
     const res = await request(app).post('/api/auth/refresh');
     expect(res.status).toBe(401);

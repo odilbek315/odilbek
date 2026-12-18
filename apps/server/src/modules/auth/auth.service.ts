@@ -1,4 +1,4 @@
-import type { User } from '@prisma/client';
+import type { Prisma, User } from '@prisma/client';
 import jwt from 'jsonwebtoken';
 import { randomUUID } from 'node:crypto';
 import { env } from '../../config/env';
@@ -20,9 +20,13 @@ export function signAccessToken(userId: string): string {
   return jwt.sign({}, env.JWT_ACCESS_SECRET, { algorithm: 'HS256', subject: userId, expiresIn: '15m' });
 }
 
-async function issueRefreshToken(userId: string, familyId: string = randomUUID()) {
+async function issueRefreshToken(
+  userId: string,
+  familyId: string = randomUUID(),
+  db: Prisma.TransactionClient = prisma,
+) {
   const token = randomToken();
-  const row = await prisma.refreshToken.create({
+  const row = await db.refreshToken.create({
     data: { userId, familyId, tokenHash: sha256(token), expiresAt: new Date(Date.now() + REFRESH_TTL_MS) },
   });
   return { token, id: row.id };
@@ -62,17 +66,22 @@ export async function refresh(token: string | undefined) {
   }
   if (row.expiresAt <= new Date()) throw unauthorized('Refresh token expired');
 
-  // Atomically claim the token so concurrent replays cannot both rotate.
-  const claimed = await prisma.refreshToken.updateMany({
-    where: { id: row.id, revokedAt: null },
-    data: { revokedAt: new Date() },
+  // Claim + issue + link in one transaction: a failure leaves the old token usable,
+  // and the conditional claim keeps concurrent replays from both rotating.
+  const next = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.refreshToken.updateMany({
+      where: { id: row.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (claimed.count === 0) return null;
+    const issued = await issueRefreshToken(row.userId, row.familyId, tx);
+    await tx.refreshToken.update({ where: { id: row.id }, data: { replacedById: issued.id } });
+    return issued;
   });
-  if (claimed.count === 0) {
+  if (!next) {
     await revokeFamily(row.familyId);
     throw unauthorized('Invalid refresh token');
   }
-  const next = await issueRefreshToken(row.userId, row.familyId);
-  await prisma.refreshToken.update({ where: { id: row.id }, data: { replacedById: next.id } });
   return { accessToken: signAccessToken(row.userId), refreshToken: next.token };
 }
 

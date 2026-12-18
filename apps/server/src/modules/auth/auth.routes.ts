@@ -8,12 +8,13 @@ import * as auth from './auth.service';
 
 export const REFRESH_COOKIE = 'pa_rt';
 
-const cookieOptions = (): CookieOptions => ({
+export const refreshCookieOptions = (nodeEnv: string = env.NODE_ENV): CookieOptions => ({
   httpOnly: true,
   sameSite: 'strict',
   path: '/api/auth',
-  secure: env.NODE_ENV === 'production',
+  secure: nodeEnv === 'production',
 });
+const cookieOptions = refreshCookieOptions;
 
 export function setRefreshCookie(res: Response, token: string): void {
   res.cookie(REFRESH_COOKIE, token, { ...cookieOptions(), maxAge: auth.REFRESH_TTL_MS });
