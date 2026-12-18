@@ -85,7 +85,8 @@ export function TopBar({ menuTrigger }: { menuTrigger: ReactNode }) {
     if (key) crumbs = [{ label: t(key) }];
   }
 
-  const showAnalytics = !!websiteId && isSuccess && section !== 'settings' && section in SECTION;
+  // Gate on the route only, so the controls don't flicker away while the website loads or errors.
+  const showAnalytics = !!websiteId && section !== 'settings' && section in SECTION;
 
   return (
     <header className="glass sticky top-0 z-20 border-x-0 border-t-0 lg:top-3 lg:mx-3 lg:mt-3 lg:rounded-2xl lg:border-x lg:border-t">
