@@ -1,4 +1,4 @@
-// Playwright webServer command for the API: builds the tracker, resets the dedicated E2E database
+// Playwright webServer command for the API: builds the tracker, migrates the dedicated E2E database (`prisma migrate deploy`; E2E_DB_RESET=1 resets it first)
 // and starts the server with freshly generated secrets. Cross-platform (plain Node, no shell vars).
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';

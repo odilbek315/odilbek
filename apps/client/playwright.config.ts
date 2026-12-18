@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end suite: real API (dedicated `analytics_e2e` DB, reset on start), Vite dev client on :5173
+ * End-to-end suite: real API (dedicated `analytics_e2e` DB, `prisma migrate deploy` on start; set E2E_DB_RESET=1 for a `migrate reset` wipe), Vite dev client on :5173
  * proxying /api + /tracker.js to the API, and a separate-origin test site on :5180.
  *
  * The API prefers port 4100 and falls back to 4102 when 4100 is taken (e.g. by a dev server); the

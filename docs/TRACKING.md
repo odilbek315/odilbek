@@ -86,7 +86,7 @@ The whole body is limited to **2 KB** (`express.text({ limit: '2kb' })`, i.e. 20
 
 The tracker also pre-clamps props (first 10 keys, key 40 chars, string values 100 chars) and event name (64) and URL (1024).
 
-Responses: `202` accepted (empty body), `400` invalid, `403` host/Origin not allowed, `404` unknown tracking ID, `413` too large, `429` rate limited. The tracker ignores all responses.
+Responses: `202` accepted (empty body), `400` invalid, `403` host/Origin not allowed, `404` unknown tracking ID, `413` too large, `415` unsupported charset, `429` rate limited. The tracker ignores all responses.
 
 ## Transport
 

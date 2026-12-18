@@ -195,7 +195,14 @@ Unique `(websiteId, date)`. Written with a native `INSERT ... ON CONFLICT DO UPD
 | User | their WebsiteMember rows, RefreshToken |
 | Session | its TrackingEvents |
 
-Deleting a user does **not** delete websites they own. Account deletion also bypasses the "cannot remove the last owner" rule of the members endpoint, so a website can end up with no members (unreachable through the API). Delete websites first if that matters.
+### Account deletion policy
+
+`DELETE /api/users/me` (service `deleteMe`) runs in one transaction: first it deletes every website for which the user is the **only OWNER** (the cascade above removes all of that website's members, sessions, events, goals and daily stats), then it deletes the user (their remaining memberships and refresh tokens cascade). Consequences:
+
+- Websites with another OWNER are kept; only the user's membership disappears.
+- Websites where the user is only a VIEWER are untouched.
+- A sole-owned website that also has VIEWER members is deleted as well (the rule is "no other OWNER").
+- No ownerless website can result from account deletion. The data loss is irreversible. There is no ownership transfer (only the VIEWER role can be invited), so download the CSV export first if the data matters.
 
 ## Migrations workflow
 
@@ -208,21 +215,22 @@ Script names (from the `package.json` files); run from the repository root:
 | `npm run db:migrate:test -w @pa/server` | loads `apps/server/.env.test`, then `prisma migrate deploy` (test database) |
 | `npm run db:seed` | `tsx prisma/seed.ts`: demo user `demo@example.com` / `demo12345`, site `demo.local` with generated sessions and events. Demo data only. |
 | `npm run db:generate -w @pa/server` | `prisma generate` |
-| `npm run db:cleanup -w @pa/server` | retention cleanup (below) |
+| `npm run db:cleanup` | retention cleanup via `tsx` (below); in the production image use `npm run db:cleanup:prod` (compiled `node dist/scripts/cleanup.js`) from `apps/server` |
 
-`db:migrate:test`, `db:generate` and `db:cleanup` exist only in the server workspace, hence `-w @pa/server`. The server reads `DATABASE_URL` from `apps/server/.env`.
+`db:migrate:test`, `db:generate` and `db:cleanup:prod` exist only in the server workspace, hence `-w @pa/server` (`db:cleanup` also has a root alias). The server reads `DATABASE_URL` from `apps/server/.env`.
 
 Typical schema change: edit `schema.prisma`, run `npm run db:migrate:dev`, review the generated SQL in `prisma/migrations/`, commit both. In Docker, `prisma migrate deploy` runs automatically every time the server container starts.
 
 ## Retention policy
 
 - `RETENTION_DAYS` (default `395`, minimum 1) in the server env.
-- `npm run db:cleanup -w @pa/server` deletes, with `cutoff = now - RETENTION_DAYS`:
+- `npm run db:cleanup` deletes, with `cutoff = now - RETENTION_DAYS`:
   - `TrackingEvent` rows with `createdAt < cutoff`
   - `Session` rows with `lastActivityAt < cutoff` (any remaining events cascade)
-- **Kept:** `DailyStats`, users, websites, members, goals, refresh tokens.
-- Prints `cleanup: deleted N events and M sessions older than <cutoff>`.
-- It is a one-shot script. **Nothing schedules it**: run it from cron or a systemd timer. Expired or revoked `RefreshToken` rows are never purged either.
+  - `RefreshToken` rows whose `expiresAt` **or** `revokedAt` is more than 1 day in the past (a fixed 1-day grace, independent of `RETENTION_DAYS`; live tokens are kept)
+- **Kept:** `DailyStats`, users, websites, members, goals, and live refresh tokens.
+- Prints `cleanup: deleted N events and M sessions older than <cutoff>, K stale refresh tokens` (and logs the same counts, including `refreshTokens`).
+- It is a one-shot script. **Nothing schedules it**: run it from cron or a systemd timer (examples in [DEPLOYMENT.md](DEPLOYMENT.md)).
 - After cleanup, ranges older than the cutoff return empty analytics because the raw data is gone.
 
 ## Timezone notes

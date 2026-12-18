@@ -41,7 +41,7 @@ npm workspaces (`apps/*`, `packages/*`):
 | Path | Package | Role |
 |---|---|---|
 | `apps/server` | `@pa/server` | Express + Prisma API, ingest, analytics queries, retention script |
-| `apps/client` | `@pa/client` | React SPA (Vite, Tailwind, shadcn/Radix UI, TanStack Query) |
+| `apps/client` | `@pa/client` | React SPA (Vite, Tailwind, shadcn/Radix UI, TanStack Query, Recharts) |
 | `packages/tracker` | `@pa/tracker` | Browser script, bundled by esbuild to `dist/tracker.js` (IIFE, minified, ES2017) |
 | `docker/`, `docker-compose.yml` | - | Dockerfiles, entrypoint, nginx config |
 | `docs/` | - | This documentation |
@@ -76,10 +76,10 @@ Order in `createApp()` (`apps/server/src/app.ts`):
 3. `pino-http` request logging (secrets and client identity redacted; `/tracker.js` and `/api/track` log at `debug` only).
 4. **Public routes, before credentialed CORS and the JSON parser:** the `/api/track` router (open CORS `*`, `OPTIONS` handler, per-IP rate limit, `express.text` 2 KB) and `GET /tracker.js`.
 5. `cors({ origin: CLIENT_ORIGIN, credentials: true })` on `/api`.
-6. `express.json({ limit: '100kb' })`, `cookie-parser`.
+6. General per-IP rate limit on `/api` (600/min; tracking is mounted before it and keeps its own 60/min), then `express.json({ limit: '100kb' })`, `cookie-parser`.
 7. `GET /api/health`.
-8. Routers: `/api/auth` (own rate limiter), `/api/users`, `/api/websites/:websiteId/analytics`, `/api/websites/:websiteId/reports`, `/api/websites` (includes goals, members, snippet), `/api/dashboard`.
-9. `notFoundHandler` (404 JSON), `errorHandler` (maps `AppError`, body-parser 413/400, everything else to 500 `INTERNAL_ERROR`).
+8. Routers: `/api/auth` (10/min limiter), `/api/users` (10/min limiter on change-password and delete-account), `/api/websites/:websiteId/analytics`, `/api/websites/:websiteId/reports`, `/api/websites` (includes goals, members, snippet), `/api/dashboard`.
+9. `notFoundHandler` (404 JSON), `errorHandler` (maps `AppError`; Prisma `P2034` to 409; body-parser 413/400/415 and other exposed 4xx to fixed-message 4xx; everything else to 500 `INTERNAL_ERROR` without leaking the message).
 
 Typical authenticated website route: `authenticate` (verify Bearer JWT, set `res.locals.userId`) -> `requireWebsiteRole(min)` (load membership, 404 if none, 403 if role too low, set `res.locals.website`/`role`) -> `validate({params, query, body})` (Zod, 400 `VALIDATION_ERROR`) -> handler via `asyncHandler` -> `{ "data": ... }`.
 
@@ -93,8 +93,8 @@ Typical authenticated website route: `authenticate` (verify Bearer JWT, set `res
 | `routes.tsx` | route table; protected routes render inside `AppShell` |
 | `components/layout` | shell: `AppShell`, `Sidebar`, `UserMenu`, `ThemeToggle`, `ProtectedRoute` |
 | `components/ui`, `components/common` | shadcn/Radix primitives; shared states, copy button, form field |
-| `features/auth`, `dashboard`, `websites`, `settings`, `profile` | implemented pages |
-| `features/analytics` | currently placeholders for the analytics pages (see README once the analytics pages land) |
+| `features/auth`, `dashboard`, `websites`, `settings`, `profile`, `goals` | pages: login/register, cross-site dashboard, website list/new/settings (members, delete), profile, goals CRUD |
+| `features/analytics` | website pages: overview (stat cards + traffic chart), pages, sources, technology, geography, plus the realtime badge |
 | `lib/api.ts` | fetch wrapper: access token in memory only, `credentials: 'include'`, on 401 one shared refresh call then one retry; typed `ApiError` |
 | `lib/auth.tsx`, `theme.tsx`, `queryClient.ts` | auth context, dark/light theme, query defaults |
 | `i18n/` | `t(key, vars)` over an English dictionary (`en.ts`); another locale means swapping the dictionary |
@@ -129,7 +129,7 @@ sequenceDiagram
 1. The tracker sends a small JSON body as `text/plain` (no CORS preflight) via `sendBeacon`, falling back to `fetch(keepalive)`.
 2. The server validates and, in one Prisma `$transaction`, takes a per-visitor Postgres advisory lock, drops duplicates, resolves or creates the session, inserts the event, updates session counters and `lastActivityAt`, and upserts the `DailyStats` row for the UTC day.
 3. Dashboards query the raw `Session` and `TrackingEvent` tables directly with `COUNT(DISTINCT ...)`.
-4. The realtime view is designed to be polled every 5 s through TanStack Query (the analytics pages that do this are not part of this documentation; see the README).
+4. The realtime badge polls `analytics/realtime` every 5 s through TanStack Query (`refetchInterval: 5000`, paused while the tab is in the background).
 
 ## Key design decisions and trade-offs
 

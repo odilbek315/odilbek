@@ -4,7 +4,7 @@
 
 ## Local development
 
-Prerequisites: Node 24, npm, PostgreSQL (a running instance and two empty databases, e.g. `analytics_dev` and `analytics_test`).
+Prerequisites: Node 24, npm 11, PostgreSQL 16 or newer (a running instance and two empty databases, e.g. `analytics_dev` and `analytics_test`; a third, `analytics_e2e`, is used by the E2E suite).
 
 ```bash
 npm install
@@ -30,14 +30,14 @@ Parsed and validated at startup by `apps/server/src/config/env.ts` (the process 
 
 | Variable | Default | Notes |
 |---|---|---|
-| `NODE_ENV` | `development` | `production` makes the refresh cookie `Secure` |
+| `NODE_ENV` | `development` | `production` makes the refresh cookie `Secure` and **refuses to start** if `JWT_ACCESS_SECRET` or `VISITOR_HASH_SECRET` still contains the example placeholder (`change-me` / `CHANGE_ME`) |
 | `PORT` | `4100` | |
 | `DATABASE_URL` | required | PostgreSQL connection URL |
 | `JWT_ACCESS_SECRET` | required | at least 32 chars |
 | `VISITOR_HASH_SECRET` | required | at least 32 chars; **rotating it resets visitor identities** |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | the only origin allowed credentialed CORS |
 | `PUBLIC_URL` | `http://localhost:4100` | used to build the embed snippet |
-| `TRUST_PROXY` | `false` | `true`, `false` or hop count (`1` behind nginx) |
+| `TRUST_PROXY` | `false` | `true`, `false` or hop count (`1` behind nginx); an invalid value is reported in the startup error list |
 | `RETENTION_DAYS` | `395` | see [DATABASE.md](DATABASE.md) |
 | `GEOIP_DB_PATH` | unset | MaxMind `.mmdb`; see [TRACKING.md](TRACKING.md) |
 | `TRACKER_PATH` | `packages/tracker/dist/tracker.js` | override tracker bundle location |
@@ -57,7 +57,10 @@ Root scripts (`package.json`):
 | `npm run typecheck` | `tsc --noEmit` in each workspace |
 | `npm run db:migrate` / `db:migrate:dev` / `db:seed` | forwarded to `@pa/server` |
 
-Workspace-only scripts (use `-w @pa/server`): `db:migrate:test`, `db:cleanup`, `db:generate`, `start` (`node dist/index.js` after `build`). `lint` and `test:e2e` are forwarded by the root with `--if-present` but no workspace defines them at the time of writing.
+| `npm run db:cleanup` | retention cleanup via `tsx` (local development) |
+| `npm run test:e2e` | Playwright suite, defined in `@pa/client` (see below) |
+
+Workspace-only scripts (use `-w @pa/server`): `db:migrate:test`, `db:generate`, `db:cleanup:prod` (`node dist/scripts/cleanup.js`, needs `build` first), `start` (`node dist/index.js` after `build`). There is no `lint` script.
 
 ### Tests
 
@@ -67,6 +70,10 @@ Server integration tests need `apps/server/.env.test` pointing at a **dedicated 
 npm run db:migrate:test -w @pa/server
 npm test
 ```
+
+### End-to-end tests
+
+`npm run test:e2e` runs the Playwright suite in `apps/client/e2e` (Chromium). One-time browser install: `npx playwright install chromium`. It needs a PostgreSQL server reachable through `E2E_DATABASE_URL`, or through the credentials in `apps/server/.env.test` (the database name is swapped to `analytics_e2e`, which must exist: `CREATE DATABASE analytics_e2e`). The runner builds the tracker, applies migrations with `prisma migrate deploy` (non-destructive; the specs use unique emails, so leftover rows are harmless), starts the API (port 4100, or 4102 if 4100 is taken), the Vite client on 5173 and a separate-origin test site on 5180. Set `E2E_DB_RESET=1` to run `prisma migrate reset` on the E2E database first (a human must opt in: Prisma refuses that command when it detects an AI agent).
 
 ## Docker Compose (unverified, see warning above)
 
@@ -90,14 +97,14 @@ docker compose --env-file .env.docker up -d --build
 **Migrations run automatically** every time the `server` container starts (`docker/server-entrypoint.sh` runs `prisma migrate deploy`, then `node dist/index.js`). To run things manually:
 
 ```bash
-docker compose exec server prisma migrate deploy --schema apps/server/prisma/schema.prisma
-docker compose exec server node apps/server/dist/scripts/cleanup.js   # retention cleanup
+docker compose exec -w /app/apps/server server /app/node_modules/.bin/prisma migrate deploy --schema prisma/schema.prisma
+docker compose exec -w /app/apps/server server npm run db:cleanup:prod   # retention cleanup (compiled script)
 docker compose logs -f server
 ```
 
-The runtime image contains production dependencies only (no `tsx`), so `npm run db:cleanup` is replaced by running the compiled script; the exact `exec` working directory and paths above were not tested. There is no seed in the image; do not seed production.
+The Prisma CLI is a lockfile-pinned production dependency of `@pa/server`, installed in the image at `/app/node_modules/.bin/prisma` (there is no global `prisma` binary). The image contains only `apps/server/package.json`, not the root workspace manifest, so run `npm run` from `/app/apps/server` (`docker compose exec -w`), not with npm's `-w @pa/server`. The runtime image has no `tsx`, so the local `npm run db:cleanup` is replaced by `db:cleanup:prod`, which runs `node dist/scripts/cleanup.js`. If `npm run` is unavailable in your setup, the equivalent is `docker compose exec -w /app/apps/server server node dist/scripts/cleanup.js`. These paths follow `docker/server.Dockerfile` and `docker/server-entrypoint.sh` but were not executed. There is no seed in the image; do not seed production.
 
-GeoIP: uncomment the `volumes` entry of the `server` service (`./geoip:/data:ro`) and set `GEOIP_DB_PATH=/data/<file>.mmdb` in `.env.docker`. (The compose comment mentions a City file name; the Country database is the intended one, see [TRACKING.md](TRACKING.md).)
+GeoIP: uncomment the `volumes` entry of the `server` service (`./geoip:/data:ro`) and set `GEOIP_DB_PATH=/data/<file>.mmdb` in `.env.docker`. The Country database (`GeoLite2-Country.mmdb`) is the intended one, see [TRACKING.md](TRACKING.md).
 
 ## nginx and HTTPS
 
@@ -118,8 +125,23 @@ HTTPS is **off by default**. To enable it, follow `docker/nginx/ssl/README.md`: 
 | Health check | `GET /api/health` returns `{ "status": "ok", "db": "ok" }` or 503. Docker `HEALTHCHECK`s: server probes `/api/health`, client probes `/`, postgres uses `pg_isready`. |
 | Logging | pino JSON to stdout; `LOG_LEVEL` controls verbosity; compose uses the `json-file` driver (10 MB x 3 files). Auth headers, cookies, IP, User-Agent and forwarding headers are redacted; request bodies are not logged; `/api/track` and `/tracker.js` log at `debug` only. |
 | Restart policy | `restart: unless-stopped` on all three services. `server` waits for a healthy `postgres`. |
-| Retention | schedule `db:cleanup` (cron or systemd timer); see [DATABASE.md](DATABASE.md). Nothing runs it automatically. |
-| Graceful shutdown | the server handles `SIGINT`/`SIGTERM`: stops accepting connections, then disconnects Prisma. |
+| Retention | schedule the cleanup job (see below) and [DATABASE.md](DATABASE.md). Nothing runs it automatically. |
+| Graceful shutdown | the server handles `SIGINT`/`SIGTERM`: stops accepting connections, closes idle connections, then disconnects Prisma. If connections hang, it force-exits after 10 s. |
+
+### Scheduling the retention cleanup
+
+The cleanup deletes events and sessions older than `RETENTION_DAYS`, and refresh tokens that expired or were revoked more than a day ago. Run it once a day (the job is idempotent):
+
+| Setup | Command |
+|---|---|
+| Local / bare metal (from the repo root) | `npm run db:cleanup` (tsx), or after `npm run build`: `npm run db:cleanup:prod -w @pa/server` |
+| Docker Compose | `docker compose exec -T -w /app/apps/server server npm run db:cleanup:prod` |
+
+Example crontab on the Docker host (03:15 daily; adjust the path; not tested here):
+
+```cron
+15 3 * * * cd /opt/private-analytics && docker compose --env-file .env.docker exec -T -w /app/apps/server server npm run db:cleanup:prod >> /var/log/pa-cleanup.log 2>&1
+```
 
 ### Backups
 
