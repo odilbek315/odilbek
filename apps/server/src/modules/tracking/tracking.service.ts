@@ -25,7 +25,6 @@ export interface IngestResult {
   status: 'stored' | 'duplicate';
 }
 
-const utcDay = (d: Date): Date => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
 /**
  * Visitor id, dedupe, session resolution, event insert, session update and DailyStats upsert in one
@@ -82,12 +81,12 @@ export async function ingestEvent(input: IngestInput, now: Date = new Date()): P
       },
     });
 
-    const date = utcDay(now);
+    const day = now.toISOString().slice(0, 10); // UTC day string; avoids DB session TimeZone casts
     const inc = { pageviews: isPageview ? 1 : 0, visits: isNew ? 1 : 0, events: isPageview ? 0 : 1 };
     // Native upsert: concurrent first events of a day from different visitors must not hit a unique violation.
     await tx.$executeRaw`
       INSERT INTO "DailyStats" ("id", "websiteId", "date", "pageviews", "visits", "events")
-      VALUES (${randomUUID()}, ${website.id}, ${date}::date, ${inc.pageviews}, ${inc.visits}, ${inc.events})
+      VALUES (${randomUUID()}, ${website.id}, ${day}::date, ${inc.pageviews}, ${inc.visits}, ${inc.events})
       ON CONFLICT ("websiteId", "date") DO UPDATE SET
         "pageviews" = "DailyStats"."pageviews" + EXCLUDED."pageviews",
         "visits" = "DailyStats"."visits" + EXCLUDED."visits",

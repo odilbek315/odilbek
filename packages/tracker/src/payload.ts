@@ -38,7 +38,7 @@ export function referrerOrigin(ref: string): string {
   }
 }
 
-/** Serialized JSON body, kept under 2048 bytes: drop props first, then the URL query. */
+/** Serialized JSON body, kept under 2048 bytes: drop props first, then the URL query (utm_* kept first). */
 export function buildBody(siteId: string, name: string, url: string, referrer: string, props?: unknown): string {
   const payload: Payload = {
     s: siteId,
@@ -55,13 +55,25 @@ export function buildBody(siteId: string, name: string, url: string, referrer: s
     body = JSON.stringify(payload);
   }
   if (byteLen(body) > MAX_BODY) {
+    // keep origin + path + utm_* (campaign attribution), then drop the query entirely
+    let base = payload.u.split('?')[0] as string;
+    let utm = '';
     try {
       const l = new URL(url);
-      payload.u = (l.origin + l.pathname).slice(0, 1024);
+      base = l.origin + l.pathname;
+      const keep = new URLSearchParams();
+      l.searchParams.forEach((v, k) => {
+        if (k.indexOf('utm_') === 0) keep.append(k, v);
+      });
+      utm = keep.toString();
     } catch (e) {
-      payload.u = payload.u.split('?')[0] as string;
+      // keep base only
     }
-    body = JSON.stringify(payload);
+    for (const u of utm ? [base + '?' + utm, base] : [base]) {
+      payload.u = u.slice(0, 1024);
+      body = JSON.stringify(payload);
+      if (byteLen(body) <= MAX_BODY) break;
+    }
   }
   return body;
 }

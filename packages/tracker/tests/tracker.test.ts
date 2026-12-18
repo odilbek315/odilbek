@@ -74,6 +74,15 @@ describe('tracker hardening', () => {
     expect(JSON.parse(body).u).toBe('http://a.example.com/long/path');
     });
 
+  it('buildBody keeps utm_* params when trimming a long URL, (second stage is a defensive fallback)', () => {
+    const junk = '&junk=' + '漢'.repeat(1000);
+    const kept = JSON.parse(buildBody('pa_abc', 'pageview', 'http://a.example.com/p?utm_source=nl&utm_medium=email' + junk, ''));
+    expect(kept.u).toBe('http://a.example.com/p?utm_source=nl&utm_medium=email');
+    const huge = JSON.parse(buildBody('pa_abc', 'pageview', 'http://a.example.com/p?utm_source=' + '漢'.repeat(1000), ''));
+    expect(huge.u.length).toBeLessThanOrEqual(1024);
+    expect(huge.u.startsWith('http://a.example.com/p?utm_source=')).toBe(true);
+  });
+
   it('no-ops with a warning for a src-less script without data-api', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const s = document.createElement('script');
