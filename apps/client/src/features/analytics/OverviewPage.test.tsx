@@ -91,6 +91,9 @@ describe('OverviewPage', () => {
     const pageviews = within(metrics).getByRole('button', { name: 'Pageviews' });
     expect(visitors).toHaveAttribute('aria-pressed', 'true');
     expect(pageviews).toHaveAttribute('aria-pressed', 'false');
+    // The value is announced with the toggle.
+    expect(visitors).toHaveAccessibleDescription('8');
+    expect(pageviews).toHaveAccessibleDescription('20');
     expect(screen.getByText(/^Unique visitors per day/)).toBeInTheDocument();
 
     await userEvent.click(pageviews);

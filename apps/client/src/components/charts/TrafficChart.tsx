@@ -49,7 +49,7 @@ interface TooltipProps {
 function GlassTooltip({ active, label, payload, interval, metricLabel }: TooltipProps) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="glass-strong rounded-lg px-3 py-2 text-sm">
+    <div className="tooltip-surface rounded-lg px-3 py-2 text-sm">
       <p className="text-xs font-medium text-muted-foreground">{fullBucket(String(label), interval)}</p>
       <p className="mt-0.5 flex items-center gap-2 font-semibold">
         <span className="h-2 w-2 rounded-full bg-chart-1" aria-hidden="true" />

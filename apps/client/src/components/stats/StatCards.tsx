@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Activity, Clock, Eye, MousePointerClick, Users, type LucideIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -26,6 +27,7 @@ interface Props {
 const grid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5';
 
 export function StatCards({ data, loading, selected, onSelect }: Props) {
+  const baseId = useId();
   if (loading || !data) {
     return (
       <div role="status" aria-label={t('stats.group')} aria-busy="true" className={grid}>
@@ -48,6 +50,7 @@ export function StatCards({ data, loading, selected, onSelect }: Props) {
         const selectable = !!onSelect && !!i.metric;
         const active = selectable && selected === i.metric;
         const Icon = i.icon;
+        const valueId = `${baseId}-value-${index}`;
         return (
           <div
             key={i.label}
@@ -67,6 +70,7 @@ export function StatCards({ data, loading, selected, onSelect }: Props) {
                 <button
                   type="button"
                   aria-pressed={active}
+                  aria-describedby={valueId}
                   onClick={() => onSelect?.(i.metric as ChartMetric)}
                   className="truncate text-left after:absolute after:inset-0 after:cursor-pointer after:rounded-xl focus-visible:outline-none"
                 >
@@ -76,7 +80,7 @@ export function StatCards({ data, loading, selected, onSelect }: Props) {
                 <span className="truncate">{i.label}</span>
               )}
             </dt>
-            <dd className="mt-2 truncate text-2xl font-bold tabular-nums tracking-tight">{i.value}</dd>
+            <dd id={valueId} className="mt-2 truncate text-2xl font-bold tabular-nums tracking-tight">{i.value}</dd>
             {active && <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-primary" />}
           </div>
         );

@@ -102,7 +102,6 @@ export const en = {
   'dashboard.visitors': 'Visitors (24h)',
   'dashboard.pageviews': 'Pageviews (24h)',
   'dashboard.active': 'Active now',
-  'dashboard.viewSite': 'Open {name}',
   'dashboard.live': '{count} online',
   'dashboard.liveLabel': '{count} visitors online now',
   'dashboard.addTile.body': 'Get a tracking snippet in under a minute.',

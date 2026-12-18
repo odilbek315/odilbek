@@ -48,17 +48,20 @@ function LivePill({ count }: { count: number }) {
 
 function SiteTile({ item, index }: { item: DashboardItem; index: number }) {
   const { website: w } = item;
+  const nameId = `site-tile-${w.id}`;
   return (
     <li className="animate-enter" style={{ ['--i' as string]: index }}>
       <Link
         to={`/websites/${w.id}`}
-        aria-label={t('dashboard.viewSite', { name: w.name })}
+        aria-labelledby={nameId}
         className="glass group flex h-full flex-col gap-5 rounded-xl p-5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-glass-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0"
       >
         <div className="flex items-start gap-3">
           <SiteAvatar name={w.name} className="h-10 w-10" />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{w.name}</p>
+            <p id={nameId} className="truncate font-semibold">
+              {w.name}
+            </p>
             <p className="truncate text-sm text-muted-foreground">{w.domain}</p>
           </div>
           <ArrowUpRight
