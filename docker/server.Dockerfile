@@ -7,8 +7,8 @@ RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/server/package.json apps/server/
-COPY packages/tracker/package.json packages/tracker/
 COPY apps/client/package.json apps/client/
+COPY packages/tracker/package.json packages/tracker/
 RUN npm ci
 COPY apps/server apps/server
 COPY packages/tracker packages/tracker
@@ -22,8 +22,8 @@ RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/server/package.json apps/server/
-COPY packages/tracker/package.json packages/tracker/
 COPY apps/client/package.json apps/client/
+COPY packages/tracker/package.json packages/tracker/
 RUN npm ci --omit=dev -w @pa/server
 
 # ---- runtime
@@ -44,7 +44,9 @@ COPY apps/server/prisma apps/server/prisma
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/packages/tracker/dist packages/tracker/dist
 COPY docker/server-entrypoint.sh /usr/local/bin/server-entrypoint.sh
-RUN sed -i 's/$//' /usr/local/bin/server-entrypoint.sh \n && chmod +x /usr/local/bin/server-entrypoint.sh \n && chown -R node:node /app
+RUN sed -i 's/\r$//' /usr/local/bin/server-entrypoint.sh \
+ && chmod +x /usr/local/bin/server-entrypoint.sh \
+ && chown -R node:node /app
 USER node
 EXPOSE 4100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
