@@ -97,12 +97,12 @@ docker compose --env-file .env.docker up -d --build
 **Migrations run automatically** every time the `server` container starts (`docker/server-entrypoint.sh` runs `prisma migrate deploy`, then `node dist/index.js`). To run things manually:
 
 ```bash
-docker compose exec -w /app/apps/server server /app/node_modules/.bin/prisma migrate deploy --schema prisma/schema.prisma
-docker compose exec -w /app/apps/server server npm run db:cleanup:prod   # retention cleanup (compiled script)
-docker compose logs -f server
+docker compose --env-file .env.docker exec -w /app/apps/server server /app/node_modules/.bin/prisma migrate deploy --schema prisma/schema.prisma
+docker compose --env-file .env.docker exec -w /app/apps/server server npm run db:cleanup:prod   # retention cleanup (compiled script)
+docker compose --env-file .env.docker logs -f server
 ```
 
-The Prisma CLI is a lockfile-pinned production dependency of `@pa/server`, installed in the image at `/app/node_modules/.bin/prisma` (there is no global `prisma` binary). The image contains only `apps/server/package.json`, not the root workspace manifest, so run `npm run` from `/app/apps/server` (`docker compose exec -w`), not with npm's `-w @pa/server`. The runtime image has no `tsx`, so the local `npm run db:cleanup` is replaced by `db:cleanup:prod`, which runs `node dist/scripts/cleanup.js`. If `npm run` is unavailable in your setup, the equivalent is `docker compose exec -w /app/apps/server server node dist/scripts/cleanup.js`. These paths follow `docker/server.Dockerfile` and `docker/server-entrypoint.sh` but were not executed. There is no seed in the image; do not seed production.
+The Prisma CLI is a lockfile-pinned production dependency of `@pa/server`, installed in the image at `/app/node_modules/.bin/prisma` (there is no global `prisma` binary). The image contains only `apps/server/package.json`, not the root workspace manifest, so run `npm run` from `/app/apps/server` (`docker compose --env-file .env.docker exec -w`), not with npm's `-w @pa/server`. The runtime image has no `tsx`, so the local `npm run db:cleanup` is replaced by `db:cleanup:prod`, which runs `node dist/scripts/cleanup.js`. If `npm run` is unavailable in your setup, the equivalent is `docker compose --env-file .env.docker exec -w /app/apps/server server node dist/scripts/cleanup.js`. These paths follow `docker/server.Dockerfile` and `docker/server-entrypoint.sh` but were not executed. There is no seed in the image; do not seed production.
 
 GeoIP: uncomment the `volumes` entry of the `server` service (`./geoip:/data:ro`) and set `GEOIP_DB_PATH=/data/<file>.mmdb` in `.env.docker`. The Country database (`GeoLite2-Country.mmdb`) is the intended one, see [TRACKING.md](TRACKING.md).
 
@@ -135,7 +135,7 @@ The cleanup deletes events and sessions older than `RETENTION_DAYS`, and refresh
 | Setup | Command |
 |---|---|
 | Local / bare metal (from the repo root) | `npm run db:cleanup` (tsx), or after `npm run build`: `npm run db:cleanup:prod -w @pa/server` |
-| Docker Compose | `docker compose exec -T -w /app/apps/server server npm run db:cleanup:prod` |
+| Docker Compose | `docker compose --env-file .env.docker exec -T -w /app/apps/server server npm run db:cleanup:prod` |
 
 Example crontab on the Docker host (03:15 daily; adjust the path; not tested here):
 
@@ -148,9 +148,9 @@ Example crontab on the Docker host (03:15 daily; adjust the path; not tested her
 All state is in PostgreSQL (volume `pgdata`). Suggested nightly dump (adjust names; not tested here):
 
 ```bash
-docker compose exec -T postgres pg_dump -U analytics -d analytics -Fc > backup-$(date +%F).dump
+docker compose --env-file .env.docker exec -T postgres pg_dump -U analytics -d analytics -Fc > backup-$(date +%F).dump
 # restore into an empty database:
-docker compose exec -T postgres pg_restore -U analytics -d analytics --clean --if-exists < backup-YYYY-MM-DD.dump
+docker compose --env-file .env.docker exec -T postgres pg_restore -U analytics -d analytics --clean --if-exists < backup-YYYY-MM-DD.dump
 ```
 
 Keep `VISITOR_HASH_SECRET` and `JWT_ACCESS_SECRET` backed up separately; losing the former resets visitor identities, losing the latter only logs everyone out.
