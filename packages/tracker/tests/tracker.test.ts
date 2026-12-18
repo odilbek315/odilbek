@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildBody } from '../src/payload';
 import { start } from '../src/tracker';
 
 const origPush = history.pushState;
@@ -41,6 +42,65 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('tracker hardening', () => {
+  it('sends only the referrer origin (document.referrer and SPA previous URL)', async () => {
+    Object.defineProperty(document, 'referrer', { value: 'https://ref.example.net/a/b?token=secret#x', configurable: true });
+    start(script({ 'data-site-id': 'pa_abc' }));
+    expect((await sent(0)).body.r).toBe('https://ref.example.net');
+    history.replaceState(null, '', '/tok?token=abc');
+    history.pushState(null, '', '/next');
+    const m = await sent(1);
+    expect(new URL(m.body.r).origin).toBe(location.origin);
+    expect(m.body.r).toBe(location.origin);
+    expect(m.body.r).not.toContain('token');
+    Object.defineProperty(document, 'referrer', { value: '', configurable: true });
+  });
+
+  it('keeps the body under 2048 bytes: drops props, then the URL query', async () => {
+    history.replaceState(null, '', '/p?' + 'q'.repeat(1000));
+    start(script({ 'data-site-id': 'pa_abc' }));
+    const props: Record<string, string> = {};
+    for (let i = 0; i < 10; i++) props['k' + i] = 'é'.repeat(100);
+    window.pa('big', { props });
+    const m1 = (beacon.mock.calls[1] as [string, Blob])[1];
+    expect(m1.size).toBeLessThan(2048);
+    expect((await sent(1)).body.p).toBeUndefined();
+  });
+
+  it('buildBody truncates the URL to scheme+host+path when still over 2048 bytes without props', () => {
+    const url = 'http://a.example.com/long/path?' + 'é'.repeat(1000);
+    const body = buildBody('pa_abc', 'pageview', url, '');
+    expect(new TextEncoder().encode(body).length).toBeLessThan(2048);
+    expect(JSON.parse(body).u).toBe('http://a.example.com/long/path');
+    });
+
+  it('buildBody keeps utm_* params when trimming a long URL, (second stage is a defensive fallback)', () => {
+    const junk = '&junk=' + '漢'.repeat(1000);
+    const kept = JSON.parse(buildBody('pa_abc', 'pageview', 'http://a.example.com/p?utm_source=nl&utm_medium=email' + junk, ''));
+    expect(kept.u).toBe('http://a.example.com/p?utm_source=nl&utm_medium=email');
+    const huge = JSON.parse(buildBody('pa_abc', 'pageview', 'http://a.example.com/p?utm_source=' + '漢'.repeat(1000), ''));
+    expect(huge.u.length).toBeLessThanOrEqual(1024);
+    expect(huge.u.startsWith('http://a.example.com/p?utm_source=')).toBe(true);
+  });
+
+  it('no-ops with a warning for a src-less script without data-api', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const s = document.createElement('script');
+    s.setAttribute('data-site-id', 'pa_abc');
+    expect(() => start(s)).not.toThrow();
+    expect(warn).toHaveBeenCalled();
+    expect(beacon).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('loading twice does not double-patch history', () => {
+    start(script({ 'data-site-id': 'pa_abc' }));
+    start(script({ 'data-site-id': 'pa_abc' }));
+    history.pushState(null, '', '/once');
+    expect(beacon).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('tracker', () => {
   it('sends a pageview built from the script attributes', async () => {
     start(script({ 'data-site-id': 'pa_abc', 'data-api': 'https://api.example.org/api/track' }));
@@ -75,7 +135,7 @@ describe('tracker', () => {
     expect(beacon).toHaveBeenCalledTimes(2);
     const m = await sent(1);
     expect(new URL(m.body.u).pathname).toBe('/other');
-    expect(m.body.r).toContain('/start');
+    expect(m.body.r).toBe(location.origin);
     history.pushState(null, '', '/other?q=2');
     history.replaceState(null, '', '/other#z');
     expect(beacon).toHaveBeenCalledTimes(2);

@@ -15,8 +15,8 @@ export interface SessionLanding {
   browser: string;
   os: string;
   device: string;
-  /** Called only when a new session is created. */
-  getCountry?: () => Promise<string | null>;
+  /** Resolved by the caller before the transaction; stored only when a session is created. */
+  country?: string | null;
 }
 
 /** Finds the active session (lastActivityAt > now - 30 min) or creates one. Server time only. */
@@ -31,8 +31,7 @@ export async function resolveSession(
   });
   if (active) return { session: active, isNew: false };
 
-  const { getCountry, entryPage, ...rest } = landing;
-  const country = getCountry ? await getCountry() : null;
+  const { country = null, entryPage, ...rest } = landing;
   const session = await tx.session.create({
     data: {
       websiteId,

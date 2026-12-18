@@ -1,4 +1,4 @@
-import { buildPayload } from './payload';
+import { buildBody } from './payload';
 
 declare global {
   interface Window {
@@ -8,6 +8,7 @@ declare global {
 
 type PaFn = ((name: string, options?: { props?: Record<string, string | number | boolean> }) => void) & {
   q?: unknown[][];
+  started?: boolean;
 };
 
 export function start(script: HTMLScriptElement | null): void {
@@ -16,7 +17,17 @@ export function start(script: HTMLScriptElement | null): void {
     console.warn('[pa] data-site-id is missing; tracking disabled');
     return;
   }
-  const api = script.getAttribute('data-api') || new URL(script.src).origin + '/api/track';
+  let api = script.getAttribute('data-api');
+  if (!api) {
+    try {
+      api = new URL(script.src).origin + '/api/track';
+    } catch (e) {
+      console.warn('[pa] cannot determine data-api; tracking disabled');
+      return;
+    }
+  }
+  const endpoint: string = api;
+  if (window.pa && window.pa.started) return; // loaded twice: do not double-patch history
   const queued = window.pa && window.pa.q;
 
   let ignore = navigator.webdriver || location.protocol === 'file:';
@@ -28,14 +39,14 @@ export function start(script: HTMLScriptElement | null): void {
 
   const send = (name: string, props?: unknown, referrer?: string): void => {
     if (ignore) return;
-    const body = JSON.stringify(buildPayload(siteId, name, location.href, referrer ?? document.referrer, props));
+    const body = buildBody(siteId, name, location.href, referrer ?? document.referrer, props);
     try {
-      if (navigator.sendBeacon && navigator.sendBeacon(api, new Blob([body], { type: 'text/plain' }))) return;
+      if (navigator.sendBeacon && navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain' }))) return;
     } catch (e) {
       // fall through to fetch
     }
     try {
-      fetch(api, {
+      fetch(endpoint, {
         method: 'POST',
         body,
         keepalive: true,
@@ -48,6 +59,7 @@ export function start(script: HTMLScriptElement | null): void {
   };
 
   const pa: PaFn = (name, options) => send(name, options && options.props);
+  pa.started = true;
   window.pa = pa;
   if (ignore) return;
 

@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import type { Logger } from 'pino';
 import pinoHttp from 'pino-http';
 import { env } from './config/env';
 import { asyncHandler } from './lib/http';
@@ -27,6 +28,8 @@ export interface AppOptions {
   authRateLimitMax?: number;
   /** Max /api/track requests per minute per IP (default 60). */
   trackRateLimitMax?: number;
+  /** Logger for pino-http (tests inject a capturing one). */
+  logger?: Logger;
 }
 
 export function createApp(options: AppOptions = {}): Express {
@@ -35,7 +38,19 @@ export function createApp(options: AppOptions = {}): Express {
   app.disable('x-powered-by');
 
   app.use(helmet());
-  app.use(pinoHttp({ logger }));
+  app.use(
+    pinoHttp({
+      logger: options.logger ?? logger,
+      // public beacon/script traffic is high-volume and identifies visitors: debug level only
+      customLogLevel: (req, res, err) => {
+        const url = (req as { originalUrl?: string }).originalUrl ?? req.url ?? '';
+        if (url === '/tracker.js' || url.startsWith('/api/track')) return 'debug';
+        if (err || res.statusCode >= 500) return 'error';
+        if (res.statusCode >= 400) return 'warn';
+        return 'info';
+      },
+    }),
+  );
 
   // Public endpoints: own text parser and open CORS, so they sit before the credentialed CORS + JSON parser.
   app.use('/api/track', createTrackRouter(createTrackRateLimit(options.trackRateLimitMax)));
