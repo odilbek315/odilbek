@@ -20,5 +20,7 @@ describe('RealtimeBadge', () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText('3 current visitors')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('3 current visitors');
+    expect(screen.getByRole('status')).not.toHaveAttribute('aria-label');
   });
 });

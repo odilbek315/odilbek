@@ -16,8 +16,8 @@ export function SourcesPage() {
   const { data: website } = useWebsite(id);
   const [period] = usePeriod();
   const [tab, setTab] = useState<Tab>('sources');
-  const sources = useAnalytics<SourceRow[]>(id, 'sources', period, 100);
-  const campaigns = useAnalytics<CampaignRow[]>(id, 'campaigns', period, 100);
+  const sources = useAnalytics<SourceRow[]>(id, 'sources', period, 100, { enabled: tab === 'sources' });
+  const campaigns = useAnalytics<CampaignRow[]>(id, 'campaigns', period, 100, { enabled: tab === 'campaigns' });
   return (
     <>
       <AnalyticsHeader websiteId={id} title={t('nav.sources')} domain={website?.domain} />

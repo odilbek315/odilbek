@@ -83,7 +83,13 @@ export function fetchRealtime(websiteId: string): Promise<Realtime> {
 }
 
 /** Generic period-scoped analytics query. `limit` applies to list endpoints. */
-export function useAnalytics<T>(websiteId: string | undefined, endpoint: Endpoint, period: Period, limit?: number) {
+export function useAnalytics<T>(
+  websiteId: string | undefined,
+  endpoint: Endpoint,
+  period: Period,
+  limit?: number,
+  options: { enabled?: boolean } = {},
+) {
   const query = periodToApiQuery(period);
   return useQuery({
     queryKey: analyticsKeys.endpoint(websiteId ?? '', endpoint, query, limit),
@@ -91,7 +97,7 @@ export function useAnalytics<T>(websiteId: string | undefined, endpoint: Endpoin
       apiFetch<T>(
         `/api/websites/${websiteId}/analytics/${endpoint}?${query}${limit ? `&limit=${limit}` : ''}`,
       ),
-    enabled: !!websiteId,
+    enabled: !!websiteId && (options.enabled ?? true),
   });
 }
 
@@ -121,6 +127,7 @@ export async function downloadReport(websiteId: string, period: Period): Promise
     a.click();
     a.remove();
   } finally {
-    URL.revokeObjectURL(objectUrl);
+    // Deferred: revoking right after click() can cancel the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }
 }
