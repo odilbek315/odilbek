@@ -1,0 +1,67 @@
+# Usage: cp .env.docker.example .env.docker  (edit secrets), then
+#   docker compose --env-file .env.docker up -d --build
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-analytics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.docker}
+      POSTGRES_DB: ${POSTGRES_DB:-analytics}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+  server:
+    build:
+      context: .
+      dockerfile: docker/server.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "4100"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-analytics}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-analytics}?schema=public
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env.docker}
+      VISITOR_HASH_SECRET: ${VISITOR_HASH_SECRET:?set VISITOR_HASH_SECRET in .env.docker}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:?set CLIENT_ORIGIN in .env.docker}
+      PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env.docker}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      RETENTION_DAYS: ${RETENTION_DAYS:-395}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      GEOIP_DB_PATH: ${GEOIP_DB_PATH:-}
+      TRACKER_PATH: /app/packages/tracker/dist/tracker.js
+    # To enable geolocation, uncomment and set GEOIP_DB_PATH=/data/GeoLite2-City.mmdb:
+    # volumes:
+    #   - ./geoip:/data:ro
+    logging: *default-logging
+
+  client:
+    build:
+      context: .
+      dockerfile: docker/client.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+      # - "443:443"   # enable together with the HTTPS block in docker/nginx/nginx.conf
+    # volumes:
+    #   - ./docker/nginx/ssl:/etc/nginx/ssl:ro
+    logging: *default-logging
+
+volumes:
+  pgdata:
