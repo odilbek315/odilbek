@@ -10,6 +10,8 @@ const apiTarget = process.env.PA_API_PROXY_TARGET ?? 'http://localhost:4100';
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  // Never inline fonts as data: URIs; the production CSP (default-src 'self', no font-src) only allows same-origin files.
+  build: { assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined) },
   server: {
     port: 5173,
     proxy: {

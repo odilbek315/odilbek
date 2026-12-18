@@ -1,7 +1,8 @@
 import { cn } from '@/lib/utils';
 
+/** Shimmering placeholder (static under prefers-reduced-motion). */
 function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn('animate-pulse rounded-md bg-muted', className)} {...props} />;
+  return <div aria-hidden="true" className={cn('shimmer rounded-md', className)} {...props} />;
 }
 
 export { Skeleton };
