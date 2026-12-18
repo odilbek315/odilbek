@@ -3,6 +3,14 @@ import { goalBody, goalFormSchema } from './schemas';
 
 const pv = (pathPattern: string, name = 'Pricing') => ({ name, type: 'PAGEVIEW' as const, pathPattern, eventName: '' });
 
+describe('goalBody path normalisation', () => {
+  it('strips trailing slashes like stored paths, keeping root and wildcard', () => {
+    expect(goalBody(pv('/pricing/'), true)).toMatchObject({ pathPattern: '/pricing' });
+    expect(goalBody(pv('//'), true)).toMatchObject({ pathPattern: '/' });
+    expect(goalBody(pv('/blog/*'), true)).toMatchObject({ pathPattern: '/blog/*' });
+  });
+});
+
 describe('goalFormSchema', () => {
   it('accepts exact and trailing-wildcard paths', () => {
     expect(goalFormSchema.safeParse(pv('/pricing')).success).toBe(true);

@@ -21,8 +21,15 @@ export const goalFormSchema = z
   });
 export type GoalFormValues = z.infer<typeof goalFormSchema>;
 
+/** Mirrors the server: stored paths have no trailing slash, so "/pricing/" becomes "/pricing" ("/" and "/blog/*" are kept). */
+export function normalizePathPattern(p: string): string {
+  if (p.endsWith('*')) return p;
+  const stripped = p.replace(/\/+$/, '');
+  return stripped === '' ? '/' : stripped;
+}
+
 /** Request body for create (includes type) or update (type is immutable, so it is left out). */
 export function goalBody(v: GoalFormValues, includeType: boolean) {
-  const target = v.type === 'PAGEVIEW' ? { pathPattern: v.pathPattern } : { eventName: v.eventName };
+  const target = v.type === 'PAGEVIEW' ? { pathPattern: normalizePathPattern(v.pathPattern) } : { eventName: v.eventName };
   return includeType ? { name: v.name, type: v.type, ...target } : { name: v.name, ...target };
 }

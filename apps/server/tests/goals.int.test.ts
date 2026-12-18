@@ -67,6 +67,20 @@ describe('goals', () => {
     expect((await post({ name: 'root', type: 'PAGEVIEW', pathPattern: '/' })).status).toBe(201);
   });
 
+  it('normalises trailing slashes in path patterns like stored paths (root and wildcard preserved)', async () => {
+    const { owner, siteId } = await setup();
+    const base = `/api/websites/${siteId}/goals`;
+    const mk = async (name: string, pathPattern: string) =>
+      (await request(app).post(base).set(auth(owner.token)).send({ name, type: 'PAGEVIEW', pathPattern })).body.data;
+    expect((await mk('a', '/pricing/')).pathPattern).toBe('/pricing');
+    expect((await mk('b', '/docs//')).pathPattern).toBe('/docs');
+    expect((await mk('c', '//')).pathPattern).toBe('/');
+    expect((await mk('d', '/blog/*')).pathPattern).toBe('/blog/*');
+    const g = (await mk('e', '/x')).id;
+    const upd = await request(app).patch(`${base}/${g}`).set(auth(owner.token)).send({ pathPattern: '/plans/' });
+    expect(upd.body.data.pathPattern).toBe('/plans');
+  });
+
   it('duplicate name per website is 409, same name on another site is fine', async () => {
     const { owner, stranger, siteId, otherSiteId } = await setup();
     expect((await request(app).post(`/api/websites/${siteId}/goals`).set(auth(owner.token)).send(pv)).status).toBe(201);

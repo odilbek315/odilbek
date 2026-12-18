@@ -186,6 +186,15 @@ describe('goals', () => {
     expect(byName.Signup).toMatchObject({ type: 'EVENT', conversions: 1, conversionRate: 25 });
     expect(typeof (byName.Pricing as unknown as { goalId: string }).goalId).toBe('string');
   });
+  it('a goal created via the API as "/pricing/" is normalised and matches a pageview at /pricing', async () => {
+    const created = await request(app).post(`/api/websites/${site.id}/goals`).set(auth(token))
+      .send({ name: 'Pricing slash', type: 'PAGEVIEW', pathPattern: '/pricing/' });
+    expect(created.status).toBe(201);
+    expect(created.body.data.pathPattern).toBe('/pricing');
+    const rows = (await get('goals')).body.data as { name: string }[];
+    const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
+    expect(byName['Pricing slash']).toMatchObject({ conversions: 3, conversionRate: 75 });
+  });
   it('a session that started before the range but converts inside it stays <= 100 (denominator = visitors with any event in range)', async () => {
     const start = new Date('2026-12-01T10:00:00Z'); // long before the 7d range
     const sess = await prisma.session.create({
