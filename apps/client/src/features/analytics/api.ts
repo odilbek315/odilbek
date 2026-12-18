@@ -26,7 +26,7 @@ export interface PageRow {
 }
 export interface SourceRow {
   sourceType: string;
-  sourceName: string;
+  sourceName: string | null;
   visitors: number;
   visits: number;
 }

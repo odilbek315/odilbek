@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { sourceRows } from './rows';
+
+const row = (sourceType: string, sourceName: string | null) => ({ sourceType, sourceName, visitors: 5, visits: 7 });
+
+describe('sourceRows', () => {
+  it('labels DIRECT rows (null name) as "Direct / None", not "Unknown"', () => {
+    const [r] = sourceRows([row('DIRECT', null)]);
+    expect(r.label).toBe('Direct / None');
+    expect(r.tag).toBeUndefined();
+    expect(r).toMatchObject({ key: 'DIRECT:null', value: 5, secondary: 7 });
+  });
+  it('uses the source name as label and the type as tag', () => {
+    expect(sourceRows([row('SEARCH', 'Google')])[0]).toMatchObject({ label: 'Google', tag: 'Search' });
+    expect(sourceRows([row('SOCIAL', 'Telegram')])[0]).toMatchObject({ label: 'Telegram', tag: 'Social' });
+    expect(sourceRows([row('REFERRAL', 'blog.example.org')])[0]).toMatchObject({ label: 'blog.example.org', tag: 'Referral' });
+    expect(sourceRows([row('CAMPAIGN', 'newsletter')])[0]).toMatchObject({ label: 'newsletter', tag: 'Campaign' });
+  });
+  it('falls back to the type label when a non-direct row has no name', () => {
+    expect(sourceRows([row('SOCIAL', null)])[0].label).toBe('Social');
+  });
+  it('falls back to "Unknown" for an unrecognised type without a name', () => {
+    expect(sourceRows([row('WEIRD', null)])[0]).toMatchObject({ label: 'Unknown' });
+  });
+});

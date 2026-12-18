@@ -7,6 +7,8 @@ export interface BreakdownRow {
   key: string;
   label: string;
   value: number;
+  /** Optional small muted badge next to the label (e.g. the source type). */
+  tag?: string;
   /** Optional second numeric column (e.g. pageviews). */
   secondary?: number;
   /** Text shown instead of the formatted value (e.g. "42.5%"). */
@@ -69,8 +71,13 @@ export function BreakdownTable({ label, valueLabel, secondaryLabel, rows, loadin
                   className="absolute inset-y-0 left-0 rounded-md bg-primary/10 group-hover:bg-primary/15"
                   style={{ width: `${Math.max(2, (r.value / max) * 100)}%` }}
                 />
-                <span className="relative block truncate" title={r.label}>
-                  {r.label}
+                <span className="relative flex items-center gap-2" title={r.label}>
+                  <span className="truncate">{r.label}</span>
+                  {r.tag && (
+                    <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      {r.tag}
+                    </span>
+                  )}
                 </span>
               </td>
               {secondaryLabel && (
