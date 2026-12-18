@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "target": "ES2017", "lib": ["ES2017", "DOM"], "noEmit": true, "types": ["node"] },
+  "include": ["src", "tests", "build.mjs"]
+}
