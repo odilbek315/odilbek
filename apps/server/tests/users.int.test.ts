@@ -106,6 +106,38 @@ describe('delete account', () => {
     expect(site.id).toBeTruthy();
   });
 
+  it('deletes sole-owned websites (with data), keeps viewer sites and co-owned sites', async () => {
+    const u = await signup();
+    const other = await signup('other@example.com');
+    const mk = (domain: string, tid: string, members: { userId: string; role: 'OWNER' | 'VIEWER' }[]) =>
+      prisma.website.create({ data: { name: domain, domain, trackingId: tid, members: { create: members } } });
+    const sole = await mk('sole.test', 'pa_testtesttest0002', [{ userId: u.id, role: 'OWNER' }]);
+    const soleWithViewer = await mk('solev.test', 'pa_testtesttest0003', [
+      { userId: u.id, role: 'OWNER' },
+      { userId: other.id, role: 'VIEWER' },
+    ]);
+    const shared = await mk('shared.test', 'pa_testtesttest0004', [
+      { userId: u.id, role: 'OWNER' },
+      { userId: other.id, role: 'OWNER' },
+    ]);
+    const viewed = await mk('viewed.test', 'pa_testtesttest0005', [
+      { userId: other.id, role: 'OWNER' },
+      { userId: u.id, role: 'VIEWER' },
+    ]);
+    await prisma.goal.create({ data: { websiteId: sole.id, name: 'g', type: 'EVENT', eventName: 'x' } });
+    const res = await request(app).delete('/api/users/me').set(auth(u.token)).send({ password: 'password123' });
+    expect(res.status).toBe(204);
+    const ids = (await prisma.website.findMany({ select: { id: true } })).map((w) => w.id).sort();
+    expect(ids).toEqual([shared.id, viewed.id].sort());
+    expect(sole.id && soleWithViewer.id).toBeTruthy();
+    expect(await prisma.goal.count()).toBe(0);
+    const members = await prisma.websiteMember.findMany({ where: { websiteId: { in: [shared.id, viewed.id] } } });
+    expect(members.map((m) => `${m.websiteId}:${m.userId}:${m.role}`).sort()).toEqual(
+      [`${shared.id}:${other.id}:OWNER`, `${viewed.id}:${other.id}:OWNER`].sort(),
+    );
+    expect(await prisma.user.findUnique({ where: { id: u.id } })).toBeNull();
+  });
+
   it('old access token no longer works after deletion', async () => {
     const u = await signup();
     await request(app).delete('/api/users/me').set(auth(u.token)).send({ password: 'password123' });

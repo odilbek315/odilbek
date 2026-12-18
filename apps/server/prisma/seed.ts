@@ -17,8 +17,8 @@ const OSES = ['Windows', 'macOS', 'Android', 'iOS', 'Linux'];
 const DEVICES = ['desktop', 'mobile', 'tablet'];
 const SOURCES: { type: SourceType; name: string | null; host: string | null }[] = [
   { type: 'DIRECT', name: null, host: null },
-  { type: 'SEARCH', name: 'google', host: 'google.com' },
-  { type: 'SOCIAL', name: 'twitter', host: 't.co' },
+  { type: 'SEARCH', name: 'Google', host: 'google.com' },
+  { type: 'SOCIAL', name: 'Twitter', host: 't.co' },
   { type: 'REFERRAL', name: 'news.example.org', host: 'news.example.org' },
 ];
 

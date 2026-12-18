@@ -202,13 +202,13 @@ export interface GoalRow {
   conversionRate: number;
 }
 
-/** Conversions = distinct visitors with a matching event in range; rate = conversions / unique visitors. */
+/** Conversions = distinct visitors with a matching event in range; rate = conversions / distinct visitors with ANY event in range. */
 export async function getGoals(websiteId: string, p: ResolvedPeriod): Promise<GoalRow[]> {
   const goals = await prisma.goal.findMany({ where: { websiteId }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
   if (goals.length === 0) return [];
   const [v] = await prisma.$queryRaw<{ visitors: number }[]>`
-    SELECT COUNT(DISTINCT "visitorId")::int AS visitors FROM "Session"
-    WHERE "websiteId" = ${websiteId} AND "startedAt" >= ${ts(p.from)}::timestamp AND "startedAt" < ${ts(p.to)}::timestamp`;
+    SELECT COUNT(DISTINCT "visitorId")::int AS visitors FROM "TrackingEvent"
+    WHERE "websiteId" = ${websiteId} AND "createdAt" >= ${ts(p.from)}::timestamp AND "createdAt" < ${ts(p.to)}::timestamp`;
   const visitors = v?.visitors ?? 0;
   return Promise.all(
     goals.map(async (g): Promise<GoalRow> => {

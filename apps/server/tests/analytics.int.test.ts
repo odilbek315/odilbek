@@ -186,6 +186,20 @@ describe('goals', () => {
     expect(byName.Signup).toMatchObject({ type: 'EVENT', conversions: 1, conversionRate: 25 });
     expect(typeof (byName.Pricing as unknown as { goalId: string }).goalId).toBe('string');
   });
+  it('a session that started before the range but converts inside it stays <= 100 (denominator = visitors with any event in range)', async () => {
+    const start = new Date('2026-12-01T10:00:00Z'); // long before the 7d range
+    const sess = await prisma.session.create({
+      data: { websiteId: site.id, visitorId: 'e'.repeat(32), startedAt: start, lastActivityAt: new Date('2026-12-18T10:00:00Z'), entryPage: '/', exitPage: '/', browser: 'Chrome', os: 'Windows', device: 'desktop' },
+    });
+    await prisma.trackingEvent.create({
+      data: { websiteId: site.id, sessionId: sess.id, visitorId: sess.visitorId, name: 'signup', path: '/signup', createdAt: new Date('2026-12-18T10:00:00Z') },
+    });
+    const rows = (await get('goals')).body.data as { name: string }[];
+    const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
+    // visitors with any event in range: A, B, C, D + E = 5
+    expect(byName.Signup).toMatchObject({ conversions: 2, conversionRate: 40 });
+    expect(byName.Pricing).toMatchObject({ conversions: 3, conversionRate: 60 });
+  });
   it('no goals -> []', async () => {
     await prisma.goal.deleteMany();
     expect((await get('goals')).body.data).toEqual([]);
@@ -270,6 +284,23 @@ describe('db:cleanup', () => {
     expect(await prisma.session.count()).toBe(sessions - 1);
     expect(await prisma.trackingEvent.count()).toBe(events - 3);
     expect(await prisma.dailyStats.count()).toBe(dailyBefore);
+  });
+  it('purges RefreshTokens expired or revoked more than 1 day ago, keeps the rest', async () => {
+    const u = await prisma.user.create({ data: { email: 'rt@example.com', name: 'RT', passwordHash: 'x' } });
+    const day = 86_400_000;
+    const mk = (n: string, expiresAt: Date, revokedAt: Date | null = null) =>
+      prisma.refreshToken.create({ data: { userId: u.id, tokenHash: n, familyId: 'f', expiresAt, revokedAt } });
+    await mk('expired-old', new Date(NOW.getTime() - 2 * day));
+    await mk('revoked-old', new Date(NOW.getTime() + 10 * day), new Date(NOW.getTime() - 2 * day));
+    await mk('expired-recent', new Date(NOW.getTime() - 3_600_000));
+    await mk('revoked-recent', new Date(NOW.getTime() + 10 * day), new Date(NOW.getTime() - 3_600_000));
+    await mk('live', new Date(NOW.getTime() + 10 * day));
+    const before = await prisma.refreshToken.count();
+    const r = await cleanupOldData(395, NOW);
+    expect(r.refreshTokens).toBe(2);
+    expect(await prisma.refreshToken.count()).toBe(before - 2);
+    const left = (await prisma.refreshToken.findMany({ where: { userId: u.id } })).map((t) => t.tokenHash).sort();
+    expect(left).toEqual(['expired-recent', 'live', 'revoked-recent']);
   });
   it('session is kept when lastActivityAt is within retention even if it started earlier', async () => {
     const s = await prisma.session.findFirstOrThrow({ where: { entryPage: '/blog' } });
