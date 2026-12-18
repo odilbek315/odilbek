@@ -1,10 +1,12 @@
 import { vi } from 'vitest';
 
 // Must run before the shared Prisma client is created: force a non-UTC DB session time zone.
-vi.hoisted(() => {
-  const u = new URL(process.env.DATABASE_URL as string);
+const { originalDatabaseUrl } = vi.hoisted(() => {
+  const originalDatabaseUrl = process.env.DATABASE_URL;
+  const u = new URL(originalDatabaseUrl as string);
   u.searchParams.set('options', '-c TimeZone=America/New_York');
   process.env.DATABASE_URL = u.toString();
+  return { originalDatabaseUrl };
 });
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
@@ -13,7 +15,10 @@ import { ingestEvent } from '../src/modules/tracking/tracking.service';
 import { resetDb } from './helpers/db';
 
 beforeEach(resetDb);
-afterAll(() => prisma.$disconnect());
+afterAll(async () => {
+  await prisma.$disconnect();
+  process.env.DATABASE_URL = originalDatabaseUrl;
+});
 
 describe('DailyStats day bucket', () => {
   it('is the UTC day even when the DB session time zone is negative-offset', async () => {

@@ -27,11 +27,10 @@ COPY packages/tracker/package.json packages/tracker/
 RUN npm ci --omit=dev -w @pa/server
 
 # ---- runtime
+# The prisma CLI is a server *dependency*, so prod-deps installs the lockfile-pinned version
+# (with its migration engine for this platform); the entrypoint runs node_modules/.bin/prisma.
 FROM node:24-alpine AS runtime
-ARG PRISMA_VERSION=6.19.3
-RUN apk add --no-cache openssl wget \
- && npm install -g prisma@${PRISMA_VERSION} \
- && npm cache clean --force
+RUN apk add --no-cache openssl wget
 ENV NODE_ENV=production \
     PORT=4100 \
     TRACKER_PATH=/app/packages/tracker/dist/tracker.js
