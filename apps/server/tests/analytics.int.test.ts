@@ -1,3 +1,4 @@
+import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
@@ -164,7 +165,7 @@ describe('sources, campaigns, tech', () => {
   it('configured but missing/corrupt GEOIP_DB_PATH still reports geoipEnabled:false', async () => {
     const prev = env.GEOIP_DB_PATH;
     try {
-      for (const bogus of ['C:/definitely/not/here.mmdb', new URL('../package.json', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')]) {
+      for (const bogus of ['C:/definitely/not/here.mmdb', path.join(__dirname, '..', 'package.json')]) {
         resetGeoReader();
         (env as { GEOIP_DB_PATH?: string }).GEOIP_DB_PATH = bogus; // missing file, then a non-mmdb file
         expect((await get('countries')).body.data).toEqual({ geoipEnabled: false, rows: [] });
