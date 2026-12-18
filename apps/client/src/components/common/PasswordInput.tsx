@@ -45,7 +45,7 @@ const LEVEL_KEY = ['auth.strength.weak', 'auth.strength.weak', 'auth.strength.fa
 export function PasswordStrength({ value }: { value: string }) {
   const level = passwordStrength(value);
   if (level === 0) return null;
-  const tone = level <= 1 ? 'bg-destructive' : level === 2 ? 'bg-chart-2' : 'bg-success';
+  const tone = level <= 1 ? 'bg-destructive' : level === 2 ? 'bg-primary' : 'bg-success';
   return (
     <div className="space-y-1.5">
       <div className="flex gap-1" aria-hidden="true">
