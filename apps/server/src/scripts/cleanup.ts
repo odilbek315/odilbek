@@ -11,7 +11,8 @@ export interface CleanupResult {
 
 /**
  * Deletes TrackingEvents (by createdAt) and Sessions (by lastActivityAt) older than `retentionDays`.
- * Also purges RefreshTokens that expired or were revoked more than 1 day before `now`. DailyStats are kept. Events go first so the counts are exact (sessions cascade to remaining events).
+ * Also purges RefreshTokens that expired or were revoked more than 1 day before `now`.
+ * DailyStats are kept. Events go first so the counts are exact (sessions cascade to remaining events).
  */
 export async function cleanupOldData(retentionDays: number, now: Date = new Date()): Promise<CleanupResult> {
   const cutoff = new Date(now.getTime() - retentionDays * 86_400_000);
